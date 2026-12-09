@@ -106,3 +106,7 @@ Following `docs/plan.md`, phase by phase.
 
 - The check by hand (criterion 10): run `npm run dev` and use Accountable in current Chrome and Edge as a salesperson would, compare each screen with mockup C, keep the browser console open, then run `npm run seed -- --empty`, add a few real records and restart to see them kept.
 - pytest prints one warning: Starlette's test client says its `httpx` support is deprecated. It's harmless. The plan names `httpx`, and switching packages was blocked during the build, so it was left as it is.
+
+## Ideas for later
+
+- Dark mode for the UI.
