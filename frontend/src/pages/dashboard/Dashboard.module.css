@@ -1,0 +1,237 @@
+/* Mockup C: color-filled tiles, a full-width stage bar, two charts, then three panels. */
+
+.range {
+  display: inline-flex;
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 4px;
+  gap: 2px;
+  box-shadow: var(--shadow);
+}
+
+.range button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.range button:hover {
+  color: var(--midnight);
+}
+
+.range button[aria-pressed="true"] {
+  background: var(--sea-green);
+  color: var(--midnight);
+  font-weight: 600;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tile {
+  border-radius: 14px;
+  padding: 18px 20px 20px;
+  color: var(--midnight);
+  min-width: 0;
+}
+
+.tile h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tileValue {
+  font-family: var(--font-mono);
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 10px 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tileSub {
+  font-size: 12.5px;
+}
+
+.t1 {
+  background: var(--sea-green);
+}
+
+.t2 {
+  background: var(--marigold);
+}
+
+.t3 {
+  background: var(--coral);
+}
+
+.t4 {
+  background: var(--midnight);
+  color: #fff;
+}
+
+.t4 .tileSub {
+  color: var(--sea-mist);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.three {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.chart {
+  height: 230px;
+  margin-top: 6px;
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.tooltip {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: var(--shadow-pop);
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: var(--midnight);
+}
+
+.tooltip strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.tooltip .mono {
+  font-family: var(--font-mono);
+}
+
+/* Funnel */
+
+.funnel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fnRow {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 62px;
+  align-items: center;
+  gap: 12px;
+}
+
+.fnName {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.fnShare {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.fnTrack {
+  height: 22px;
+}
+
+.fnBar {
+  height: 100%;
+  min-width: 4px;
+  border-radius: 0 4px 4px 0;
+}
+
+.fnValue {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* Follow-ups and recent activity */
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin: 2px 0 4px;
+}
+
+.groupTitle + * {
+  margin-bottom: 10px;
+}
+
+.quiet {
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  padding: 4px 0 10px;
+}
+
+.recent {
+  display: flex;
+  flex-direction: column;
+}
+
+.recent li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 7px 0;
+}
+
+.recentText {
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.recentMeta {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.loadingVeil {
+  opacity: 0.6;
+  transition: opacity 120ms;
+}

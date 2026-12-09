@@ -1,0 +1,176 @@
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.entry {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  align-items: flex-start;
+}
+
+.entry + .entry {
+  border-top: 1px solid var(--row-line);
+}
+
+.kind {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.k-call {
+  background: rgba(6, 214, 160, 0.16);
+  color: var(--sea-green-text);
+}
+
+.k-email {
+  background: rgba(255, 193, 69, 0.24);
+  color: var(--marigold-text);
+}
+
+.k-note {
+  background: rgba(247, 140, 107, 0.2);
+  color: var(--coral-text);
+}
+
+.k-stage_change {
+  background: rgba(17, 138, 178, 0.13);
+  color: var(--cerulean-text);
+}
+
+.k-became_customer {
+  background: var(--midnight);
+  color: var(--sea-green);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.text {
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.metaLinks {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+}
+
+.followUp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--midnight);
+}
+
+.followUpDone {
+  color: var(--sea-green-text);
+  background: rgba(6, 214, 160, 0.14);
+}
+
+.followUpOverdue {
+  background: rgba(239, 71, 111, 0.12);
+  color: var(--raspberry-text);
+}
+
+.more {
+  margin-top: 10px;
+  align-self: flex-start;
+}
+
+.empty {
+  color: var(--ink-muted);
+  font-size: 14px;
+  padding: 6px 0;
+}
+
+/* Follow-up rows (record pages and the dashboard) */
+
+.fuList {
+  display: flex;
+  flex-direction: column;
+}
+
+.fu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+}
+
+.fu + .fu {
+  border-top: 1px solid var(--row-line);
+}
+
+.fuText {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+}
+
+.fuText a {
+  font-size: 12.5px;
+}
+
+.fuLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.due {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  text-align: right;
+}
+
+.dueLate {
+  color: var(--raspberry-text);
+  font-weight: 600;
+}
+
+.checkbox {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 0;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--input-edge);
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  color: var(--midnight);
+  cursor: pointer;
+}
+
+.checkbox[data-state="checked"] {
+  background: var(--sea-green);
+  box-shadow: none;
+}

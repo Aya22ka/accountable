@@ -1,0 +1,158 @@
+.columns {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.side,
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin: 0;
+}
+
+.details div {
+  min-width: 0;
+}
+
+.details dt {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 2px;
+}
+
+.details dd {
+  margin: 0;
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  white-space: pre-wrap;
+}
+
+.none {
+  color: var(--ink-muted);
+}
+
+.headActions {
+  display: flex;
+  gap: 4px;
+}
+
+.linkList {
+  display: flex;
+  flex-direction: column;
+}
+
+.linkList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  font-size: 14px;
+}
+
+.linkList li + li {
+  border-top: 1px solid var(--row-line);
+}
+
+.linkMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.linkMain a {
+  font-weight: 600;
+  color: var(--midnight);
+}
+
+.linkSub {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.linkSide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.twoPanels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.figure {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.stageRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filter {
+  display: inline-flex;
+  background: var(--page);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.filter button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.filter button:hover {
+  color: var(--midnight);
+}
+
+.filter button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--midnight);
+  box-shadow: var(--shadow-card);
+}
+
+.filterLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.lateCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.lateDate {
+  color: var(--raspberry-text);
+  font-weight: 600;
+}

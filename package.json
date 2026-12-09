@@ -1,0 +1,23 @@
+{
+  "name": "accountable",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Accountable: a sales CRM",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "predev": "npm install --no-audit --no-fund",
+    "dev": "node scripts/dev.mjs",
+    "seed": "uv run --directory backend python -m app.seed",
+    "test": "npm run test:frontend && npm run test:backend && npm run test:e2e",
+    "test:frontend": "npm run test --workspace frontend",
+    "test:backend": "uv run pytest",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "concurrently": "^10.1.0"
+  }
+}

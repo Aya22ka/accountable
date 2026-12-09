@@ -1,0 +1,81 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  border: 0;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.button:hover {
+  text-decoration: none;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.primary {
+  background: var(--sea-green);
+  color: var(--midnight);
+}
+
+.primary:hover:not(:disabled) {
+  background: #05c391;
+}
+
+.secondary {
+  background: var(--panel);
+  color: var(--midnight);
+  box-shadow: inset 0 0 0 1px var(--input-edge);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.danger {
+  background: var(--raspberry-text);
+  color: #fff;
+}
+
+.danger:hover:not(:disabled) {
+  background: #b03350;
+}
+
+.ghost {
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--soft);
+  color: var(--midnight);
+}
+
+.small {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.icon.small {
+  width: 28px;
+  height: 28px;
+}
