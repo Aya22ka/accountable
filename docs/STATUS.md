@@ -5,3 +5,4 @@ The project has not yet started.
 - Wrote `docs/spec.md`: requirements and design for the MVP, following the brand skill, with nine concerns at the top. All nine proposals were accepted and are recorded as decisions.
 - Checked the spec against the intent's problem and open questions, and added four decisions: a "Last activity" column in every table, an "Open follow-ups" panel on record pages, `npm run seed -- --empty` to start with real data, and both servers listening on `127.0.0.1` only.
 - Made three mockups of the dashboard and pipeline in `docs/mockups/` (A: Clear ledger, B: Midnight frame, C: Bold tiles), each an HTML file with a Playwright screenshot beside it. Mockup C, Bold tiles, was chosen and is recorded in `docs/spec.md` section 4.6.
+- Wrote `docs/plan.md`: the files that change, the order of work in nine phases (0 to 8), the risks and the tests that prove it. No code yet.
