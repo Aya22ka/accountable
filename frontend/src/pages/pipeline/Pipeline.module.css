@@ -7,11 +7,8 @@
   min-height: 560px;
 }
 
+/* The headline above a full-width slim stage bar (mockup C). */
 .totals {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: start;
-  gap: 24px;
   background: var(--panel);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow);
@@ -19,18 +16,14 @@
 }
 
 .totalsText {
-  font-size: 14px;
-  white-space: nowrap;
-  padding-top: 1px;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 10px;
 }
 
 .totalsText strong {
   font-family: var(--font-mono);
   font-weight: 600;
-}
-
-.totalsSub {
-  color: var(--ink-muted);
 }
 
 .scroller {
@@ -262,7 +255,13 @@
   font-family: var(--font-mono);
 }
 
-.date > :last-child:not(:first-child) {
+.dateIcon {
+  flex: none;
+  margin-right: -1px;
+}
+
+/* The Late badge, after the date, sits at the right. */
+.date > .mono + * {
   margin-left: auto;
 }
 

@@ -6,7 +6,7 @@ import { Plus } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Deal } from "../../api/types";
 import { Button } from "../../components/Button";
-import { formatMoney } from "../../lib/format";
+import { formatMoneyShort } from "../../lib/format";
 import { totalsOf } from "../../lib/pipeline";
 import { isOpen, STAGE_COLORS, STAGE_LABELS, type Stage } from "../../lib/stages";
 import { DealCard } from "./DealCard";
@@ -41,8 +41,6 @@ function tint(hex: string) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, 0.12)`;
 }
 
-const dollars = (value: number) => formatMoney(value).replace(" USD", "");
-
 export const Column = memo(function Column({ stage, deals, highlighted, activeId, onAdd, actions }: ColumnProps) {
   const totals = useMemo(() => totalsOf(deals), [deals]);
   const [limit, setLimit] = useState(FIRST_CARDS);
@@ -74,9 +72,9 @@ export const Column = memo(function Column({ stage, deals, highlighted, activeId
           </Button>
         </div>
         <div className={styles.sub} data-testid="column-totals">
-          <span className={styles.mono}>{dollars(totals.value)}</span>
+          <span className={styles.mono}>{formatMoneyShort(totals.value)} USD</span>
           <span className={styles.exp}>
-            <span className={styles.mono}>{dollars(totals.expected)}</span> expected
+            <span className={styles.mono}>{formatMoneyShort(totals.expected)}</span> expected
           </span>
         </div>
         {!isOpen(stage) && <div className={styles.note}>Closed in the last 90 days</div>}

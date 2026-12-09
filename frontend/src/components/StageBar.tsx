@@ -9,8 +9,16 @@ export interface StageTotals extends Totals {
   stage: Stage;
 }
 
+/** Narrowest a label may get, so a very small stage's figures stay readable. */
+const MIN_LABEL_PX = 96;
+
 export function StageBar({ stages, slim = false }: { stages: StageTotals[]; slim?: boolean }) {
   const total = stages.reduce((sum, s) => sum + s.value, 0);
+  // The labels share the width the way the segments do, so each sits under its own segment (mockup C). The bar stays
+  // exact; only a label for a very small stage gets wider than its segment.
+  const labelColumns = stages.map((s) =>
+    total === 0 ? "minmax(0, 1fr)" : s.value > 0 ? `minmax(${MIN_LABEL_PX}px, ${s.value}fr)` : `minmax(${MIN_LABEL_PX}px, auto)`,
+  );
   return (
     <div className={slim ? styles.slim : undefined} data-testid="stage-bar">
       <div className={styles.bar} aria-hidden="true">
@@ -22,13 +30,10 @@ export function StageBar({ stages, slim = false }: { stages: StageTotals[]; slim
             .map((s) => <div key={s.stage} className={styles.segment} style={{ flexGrow: s.value, background: STAGE_COLORS[s.stage] }} />)
         )}
       </div>
-      <ul className={styles.labels} style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}>
+      <ul className={styles.labels} style={{ gridTemplateColumns: labelColumns.join(" ") }}>
         {stages.map((s) => (
           <li key={s.stage} className={styles.label} data-testid={`stage-bar-${s.stage}`}>
-            <span className={styles.name}>
-              <span className={styles.dot} style={{ background: STAGE_COLORS[s.stage] }} aria-hidden="true" />
-              {STAGE_LABELS[s.stage]}
-            </span>
+            <span className={styles.name}>{STAGE_LABELS[s.stage]}</span>
             <span className={styles.detail}>
               <span className={styles.mono}>{formatMoneyShort(s.value)}</span> · {plural(s.count, "deal")} ·{" "}
               <span className={styles.mono}>{formatMoneyShort(s.expected)}</span> expected

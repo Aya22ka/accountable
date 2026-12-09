@@ -1,6 +1,7 @@
 // Criterion 9 (NFR-1), with 3,000 records of each kind: search, sort and paging in under 100 ms, the pipeline and the
 // dashboard open in under a second, and a move on the board shows at once. Times are taken inside the page, from the
 // action to the screen showing its result, so Playwright's own delays don't count.
+import { formatMoneyShort } from "../frontend/src/lib/format";
 import { test, expect, type Page } from "./fixtures";
 
 test.describe.configure({ timeout: 120_000 });
@@ -105,7 +106,8 @@ test("a long pipeline column shows its first 25 cards, then more on request, wit
   const column = page.getByTestId("column-new");
   await expect(column.getByTestId("deal-card")).toHaveCount(25);
   await expect(column.getByTestId("column-count")).toContainText(String(deals.length));
-  await expect(column.getByTestId("column-totals")).toContainText(`$${deals.reduce((s, d) => s + d.value, 0).toLocaleString("en-US")}`);
+  // Column headings show money short, with "USD" (spec 4.7).
+  await expect(column.getByTestId("column-totals")).toContainText(`${formatMoneyShort(deals.reduce((s, d) => s + d.value, 0))} USD`);
   await column.getByRole("button", { name: `Show more (${deals.length - 25} more)` }).click();
   await expect(column.getByTestId("deal-card")).toHaveCount(75);
 });

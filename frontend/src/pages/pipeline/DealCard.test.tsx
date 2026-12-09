@@ -41,6 +41,15 @@ describe("DealCard", () => {
     expect(screen.getByText("Late")).toBeInTheDocument();
   });
 
+  it("marks a late close date with the stylesheet's own classes, so it shows in Raspberry", () => {
+    // The rule is `.late .mono` in Pipeline.module.css; the date once used the global "mono" class and never matched.
+    renderCard(deal("proposal", { late: true }));
+    const date = screen.getByText("1 Dec 2026", { exact: false });
+    expect(date.className).toMatch(/mono/);
+    expect(date.className).not.toBe("mono");
+    expect(date.parentElement?.className).toMatch(/late/);
+  });
+
   it("has no Late badge on a deal that isn't late", () => {
     renderCard(deal("proposal", { late: false, close_date: "2027-02-01" }));
     expect(screen.queryByText("Late")).not.toBeInTheDocument();
@@ -56,7 +65,7 @@ describe("DealCard", () => {
     const card = screen.getByTestId("deal-card");
     expect(within(card).getByRole("link", { name: "Acme renewal" })).toHaveAttribute("href", "/deals/1");
     expect(card).toHaveTextContent("Acme Corp");
-    expect(card).toHaveTextContent("$48,000");
+    expect(card).toHaveTextContent("$48k");
     expect(card).toHaveTextContent("75%");
     expect(card).toHaveTextContent("1 Dec 2026");
   });
@@ -65,7 +74,7 @@ describe("DealCard", () => {
     renderCard(deal(stage, { probability: stage === "won" ? 100 : 0 }));
     const card = screen.getByTestId("deal-card");
     expect(card).toHaveTextContent("Acme renewal");
-    expect(card).toHaveTextContent("$48,000");
+    expect(card).toHaveTextContent("$48k");
     expect(card).not.toHaveTextContent("Acme Corp");
     expect(card).not.toHaveTextContent("1 Dec 2026");
     expect(card.querySelector("[class*=meter]")).toBeNull();

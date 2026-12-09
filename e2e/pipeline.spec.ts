@@ -38,11 +38,19 @@ async function expectOrder(page: Page, api: Api, stage: Stage, names: string[]) 
  * card's place, in its own column or another; dropped into the empty part of a column ("into"), it goes to the bottom.
  */
 async function drag(page: Page, source: Locator, target: Locator, where: "onto" | "into") {
+  // As a person would, bring both into view first; grabbing a card half hidden below its column scrolls the column
+  // mid-drag and the drop lands in the wrong place.
+  await target.scrollIntoViewIfNeeded();
+  await source.scrollIntoViewIfNeeded();
+  // The last drop's card must have finished settling: a press while it is still animating doesn't start a drag.
+  const lifted = page.locator('[data-testid="deal-card"][class*="_lifted_"]');
+  await expect(lifted).toHaveCount(0);
   const from = (await source.boundingBox())!;
   const to = (await target.boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 10, { steps: 5 });
+  await expect(lifted, "the drag started").toHaveCount(1, { timeout: 3000 });
   const y = where === "onto" ? to.y + to.height / 2 : to.y + to.height - 30;
   // Across columns, go to the target's height first, then straight across, so the first card the dragged card
   // meets in the target column is the target. (Entering from above would slide it past the cards on the way.)

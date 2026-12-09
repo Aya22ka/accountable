@@ -93,7 +93,7 @@ export function PipelinePage() {
           <section className={styles.totals} aria-label="Open pipeline" data-testid="pipeline-totals">
             <p className={styles.totalsText}>
               Open pipeline <strong data-testid="open-value">{formatMoney(totals.all.value)}</strong>
-              <span className={styles.totalsSub}> · expected </span>
+              {" · expected "}
               <strong data-testid="open-expected">{formatMoney(totals.all.expected)}</strong>
             </p>
             <StageBar stages={totals.byStage} slim />

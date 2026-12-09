@@ -1,4 +1,7 @@
 import { test as base, expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { workerBackendPort } from "../playwright.config";
+// @ts-expect-error plain JavaScript module
+import { BACKEND_HEADER } from "../scripts/e2e-db.mjs";
 
 /** Thin helpers over the API, through the same proxy the app uses. */
 export class Api {
@@ -38,6 +41,10 @@ export interface ConsoleErrors {
 }
 
 export const test = base.extend<{ consoleErrors: ConsoleErrors; api: Api; freshData: void }>({
+  // Every request from the page and from `request` names this worker's own backend (e2e/global-setup.ts).
+  extraHTTPHeaders: async ({ extraHTTPHeaders }, use, testInfo) => {
+    await use({ ...extraHTTPHeaders, [BACKEND_HEADER]: String(workerBackendPort(testInfo.parallelIndex)) });
+  },
   freshData: [
     async ({ request }, use) => {
       const response = await request.post("/api/test/reset");

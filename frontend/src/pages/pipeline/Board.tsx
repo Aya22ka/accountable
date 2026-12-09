@@ -12,13 +12,15 @@ import {
   useSensors,
   type Active,
   type Announcements,
+  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
   type Over,
+  type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Deal } from "../../api/types";
 import { applyMove, changesNothing, columnOf, groupByStage, moveBy, moveToStage, placeAt, type Move } from "../../lib/pipeline";
 import { OPEN_STAGES, STAGE_LABELS, type Stage } from "../../lib/stages";
@@ -74,6 +76,25 @@ export function Board({ deals, today, onMove, onAdd, onOpen }: BoardProps) {
   dealsRef.current = deals;
   const spoken = useRef("");
 
+  // When the preview moves the card into another column, the columns change size, and for a moment the pointer can
+  // seem to be over the column it came from. That moves it back, then forward again, until React stops with
+  // "Maximum update depth exceeded". So until the next frame, collisions stay on the target it was just moved to.
+  // (dnd-kit's own multi-column example does the same.)
+  const justMoved = useRef(false);
+  const lastOverId = useRef<UniqueIdentifier | null>(null);
+  const collisionDetection = useCallback<CollisionDetection>((args) => {
+    if (justMoved.current && lastOverId.current !== null) return [{ id: lastOverId.current }];
+    const collisions = closestCorners(args);
+    lastOverId.current = collisions[0]?.id ?? null;
+    return collisions;
+  }, []);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      justMoved.current = false;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [preview]);
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -105,6 +126,8 @@ export function Board({ deals, today, onMove, onAdd, onOpen }: BoardProps) {
     const current = board.find((d) => d.id === active.id);
     if (current && current.stage !== target.stage) {
       // Across columns the board itself changes, so the card shows in its new column at once.
+      justMoved.current = true;
+      lastOverId.current = over.id;
       setPreview(placeAt(board, Number(active.id), target.stage, target.index));
     }
   }
@@ -118,6 +141,8 @@ export function Board({ deals, today, onMove, onAdd, onOpen }: BoardProps) {
     else if (over && current) move = placeAt(board, current.id, current.stage, columnOf(board, current.stage).findIndex((d) => d.id === current.id));
     setActiveId(null);
     setPreview(null);
+    justMoved.current = false;
+    lastOverId.current = null;
     if (move && !changesNothing(dealsRef.current, move)) {
       const after = applyMove(dealsRef.current, move, today);
       const column = columnOf(after, move.toStage);
@@ -131,6 +156,8 @@ export function Board({ deals, today, onMove, onAdd, onOpen }: BoardProps) {
   function handleDragCancel({ active }: { active: Active }) {
     setActiveId(null);
     setPreview(null);
+    justMoved.current = false;
+    lastOverId.current = null;
     spoken.current = `Moving ${nameOf(active.id)} was cancelled. It's back where it was.`;
   }
 
@@ -185,7 +212,7 @@ export function Board({ deals, today, onMove, onAdd, onOpen }: BoardProps) {
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={collisionDetection}
       measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}

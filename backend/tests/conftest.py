@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import shutil
 from datetime import date, datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -27,10 +29,20 @@ def db_file(tmp_path, monkeypatch):
     return path
 
 
-@pytest.fixture
-def engine(db_file) -> Engine:
-    engine = make_engine(db_file)
+@pytest.fixture(scope="session")
+def empty_db_template(tmp_path_factory) -> Path:
+    """An empty database with every table, made once. Copying it takes about 2 ms; making the tables, about 100."""
+    path = tmp_path_factory.mktemp("template") / "empty.db"
+    engine = make_engine(path)
     create_tables(engine)
+    engine.dispose()  # the last connection closing writes the WAL back into the file
+    return path
+
+
+@pytest.fixture
+def engine(db_file, empty_db_template) -> Engine:
+    shutil.copyfile(empty_db_template, db_file)
+    engine = make_engine(db_file)
     yield engine
     engine.dispose()
 

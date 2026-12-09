@@ -1,10 +1,11 @@
 // A card on the board (PIPE-1, spec 4.6). Open columns show the organization, a probability meter and the close
 // date with a "Late" badge; Won and Lost show a compact card.
+import { CalendarDays } from "lucide-react";
 import { memo, type CSSProperties, type HTMLAttributes, type Ref } from "react";
 import { Link } from "react-router";
 import type { Deal } from "../../api/types";
 import { LateBadge } from "../../components/Badges";
-import { formatDate, formatMoney, formatPercent } from "../../lib/format";
+import { formatDate, formatMoneyShort, formatPercent } from "../../lib/format";
 import { isOpen, STAGE_COLORS } from "../../lib/stages";
 import { MoveMenu, type MoveActions } from "./MoveMenu";
 import styles from "./Pipeline.module.css";
@@ -80,7 +81,8 @@ const CardBody = memo(function CardBody({
         </div>
       )}
       <div className={styles.meta}>
-        <span className={styles.value}>{formatMoney(deal.value).replace(" USD", "")}</span>
+        {/* Short, as spec 4.7 asks for cards; "USD" is in the column heading. */}
+        <span className={styles.value}>{formatMoneyShort(deal.value)}</span>
         <span className={styles.probability}>
           <span className="visually-hidden">Probability </span>
           {formatPercent(deal.probability)}
@@ -88,7 +90,8 @@ const CardBody = memo(function CardBody({
       </div>
       {open && (
         <div className={`${styles.date} ${deal.late ? styles.late : ""}`}>
-          <span className="mono">
+          <CalendarDays size={13} aria-hidden="true" className={styles.dateIcon} />
+          <span className={styles.mono}>
             <span className="visually-hidden">Close date </span>
             {formatDate(deal.close_date)}
           </span>

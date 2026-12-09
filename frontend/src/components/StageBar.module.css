@@ -32,29 +32,23 @@
   border-radius: 8px;
 }
 
+/* The same 2 px gap as the bar, so each label starts where its segment does. */
 .labels {
   display: grid;
-  gap: 2px 16px;
+  column-gap: 2px;
+  row-gap: 6px;
   margin-top: 10px;
 }
 
 .label {
   min-width: 0;
   font-size: 13px;
+  padding-right: 14px;
 }
 
 .name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
   font-weight: 600;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
 }
 
 .detail {

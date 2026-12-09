@@ -36,9 +36,17 @@ npm test
 ```
 
 This runs the frontend tests (Vitest), the backend tests (pytest) and the end-to-end tests (Playwright, on the
-installed Chrome) in turn. The end-to-end tests start their own servers on ports 8100, 8101 and 5180 with temporary
-databases, so they never touch `data/accountable.db` and can run while the app is open. Screenshots of every screen
-from the last run are in `test-results/screens/`.
+installed Chrome) all at once, in about 30 seconds. Each suite's output appears in one piece when it finishes; a
+summary at the end says which passed, and the command exits with an error if any test failed. `scripts/test.mjs`
+does this; `npm test -- --serial` runs the suites one after another with their output live.
+
+The end-to-end tests run side by side, six at a time on a machine with 18 or more cores (`ACCOUNTABLE_E2E_WORKERS=1`
+runs them one at a time). `e2e/global-setup.ts` starts a backend for each Playwright worker, each on its own
+temporary database (ports 8110 and up), and a Vite server on 5180 that sends each worker's requests to its own
+backend; the restart test uses 8101. So they never touch `data/accountable.db` and can run while the app is open.
+The timing tests (`performance.spec.ts`) run last and on their own, so the other tests don't slow what they
+measure; if another end-to-end test fails, they are reported as "did not run". Screenshots of every screen from the
+last run are in `test-results/screens/`.
 
 ## History
 
@@ -67,6 +75,24 @@ Following `docs/plan.md`, phase by phase.
   - Speed, with 3,000 records of each kind (measured inside the page, with React in development mode as `npm run dev` runs it): table search 56 ms, sort 34 ms, paging 31 ms, pipeline opens in about 230 ms, a move shows in about 80 ms, dashboard opens in about 340 ms. To get there, each pipeline column shows its first 25 cards, with "Show more" at the foot (also loaded on scrolling down). Column counts and totals still cover every deal. Before this change the pipeline took 2.6 to 3.5 seconds to open.
   - The look: `look.spec.ts` saves a screenshot of every screen, checks the three brand fonts are loaded and used, and checks nothing is fetched from outside `127.0.0.1`. The board fits a 1280 px window without scrolling sideways.
   - `npm test`: 73 frontend, 161 backend and 38 end-to-end tests pass.
+- **Comparison with mockup C: done.** The running dashboard and pipeline were screenshotted with Playwright at 1440 px and set beside the mockup's two frames. Fixed:
+  - The labels under the stage bar (dashboard and pipeline) sat in four equal columns, so most didn't line up with their segment. They now share the width the way the segments do, each under its own segment; only a very small stage's label is kept at least 96 px wide so it stays readable. The bar itself is unchanged and exact.
+  - The pipeline's totals panel put the stage bar beside the headline, squeezing the labels to three lines. The headline is now above a full-width bar, as in the mockup.
+  - Column headings showed money in full with no currency ("$207,000"); they now read "$207k USD" and "$20.7k expected". Card values are short too ("$38.5k"), as spec 4.7 asks for cards. The mockup has "$24,000 USD" there, and the spec wins.
+  - Cards now have the calendar icon before the close date. A late close date is now in Raspberry: the rule was always in the stylesheet, but the date used the global `mono` class instead of the module's, so it never matched. A unit test now covers it.
+  - On the dashboard, the Funnel, Follow-ups and Recent activity panels are now the same height, as in the mockup.
+  - Not changed, because the spec says otherwise: follow-up dates keep the year ("11 Dec 2026"), the dashboard's stage labels keep "· $134k expected", and the Lost column keeps its "$0 expected" line.
+  - The pipeline drag test now scrolls both cards into view before dragging, as a person would. The taller totals panel left its fourth card half hidden below the column, and grabbing it there scrolled the column mid-drag.
+  - A full-page Playwright screenshot of the dashboard draws the two charts narrow, because the page is resized while it is captured. The app itself is fine at every window size; take full-length screenshots by making the window as tall as the page instead.
+  - `npm test`: 74 frontend, 161 backend and 38 end-to-end tests pass.
+- **Faster tests: done.** `npm test` went from about 150 seconds to about 28.
+  - End-to-end, from about 117 s to 27 s: the tests run six at a time, each Playwright worker with its own backend and database, so the reset before each test doesn't disturb the others. Vite sends each worker's `/api` requests to its backend by a request header, only when the e2e servers start it (`vite.config.ts`).
+  - The servers are started in `e2e/global-setup.ts` straight from `.venv` and `node_modules` and stopped with a plain kill. Playwright's `webServer` stops servers on Windows with `taskkill`, which takes about 9 seconds a call here; the restart test spent 18 of its 22 seconds in two `taskkill` calls and now takes about 3.
+  - Backend, from 22 s to about 10: each test copied a fresh database file but made its tables again, about 0.1 s each. The empty database is now made once per run and copied (`tests/conftest.py`).
+  - The three suites run at the same time (`scripts/test.mjs`).
+  - Under parallel load the pipeline drag test failed 2 times in 18: a mouse press that came while the last drop was still settling didn't start a drag, and the test waited 60 s for a save. Its drag helper now waits until no card is mid-drop, and checks the drag started, so a failure would say so at once. It then passed 36 times out of 36, and the whole end-to-end suite passed three times over (105 tests).
+  - The parallel runs also exposed a real bug in the board, about 1 drag in 50 under load: dragging a card into another column could make the board loop ("Maximum update depth exceeded" in the console) and lose the drop. Once the card moved into the new column, the columns changed size and the pointer could seem to be over the old column again, so the card went back and forth. `Board.tsx` now holds the collision on the new column until the next frame, as dnd-kit's own multi-column example does. The three cross-column drag tests then passed 96 times out of 96, and the drag and keyboard tests 112 out of 112.
+  - Checked: three full runs in a row passed, and with a failing backend test and a failing end-to-end test planted, `npm test` reported "2 of 3 suites failed" and exited with an error.
 
 ## Where the build differs from the spec
 
