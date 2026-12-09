@@ -4,7 +4,7 @@ This spec turns `docs/intent.md` into requirements and a design for the MVP. It 
 
 ## Concerns and decisions
 
-Writing this spec raised nine concerns, and checking it against the problem and the open questions in the intent raised four more. All thirteen are listed below. Each was settled before the build, and the decision is recorded under it.
+Writing this spec raised nine concerns, and checking it against the problem and the open questions in the intent raised four more. All thirteen are listed below. The chosen look, mockup C, is recorded in [Screens](#46-screens). Each was settled before the build, and the decision is recorded under it.
 
 1. **Six pipeline stages and five brand colors.** The brand gives five colors in order (Sea Green, Marigold, Coral, Cerulean, Raspberry), and there are six stages. Raspberry is also the brand's alert color, which we need for late deals and overdue follow-ups.
    *Decision:* the open stages take the brand order: New Sea Green, Qualified Marigold, Proposal Coral, Negotiation Cerulean. Won is Midnight and Lost is a neutral grey (Sea Mist). Raspberry is kept for "late" and "overdue" only.
@@ -119,7 +119,7 @@ These apply to the Organizations, Contacts and Deals tables.
 
 ### 2.7 Pipeline
 
-- **PIPE-1** One column per stage, in order: New, Qualified, Proposal, Negotiation, Won, Lost. Each card shows the deal's name, organization, value, probability, close date and a "Late" badge when late.
+- **PIPE-1** One column per stage, in order: New, Qualified, Proposal, Negotiation, Won, Lost; Won and Lost share the last column, one above the other (see [Screens](#46-screens)). Each card in an open column shows the deal's name, organization, value, probability (as a figure and a meter), close date and a "Late" badge when late. Cards in Won and Lost show the name, value and probability.
 - **PIPE-2** Dragging a card to another column changes the deal's stage. Dragging it within or across columns places it exactly where it's dropped, and it stays there after a refresh.
 - **PIPE-3** Every move can also be done with the keyboard. Each card has a "Move" menu (Move to stage…, Move up, Move down), and the drag-and-drop library's keyboard mode works as well (see [Accessibility](#48-accessibility)).
 - **PIPE-4** Each column has an "Add deal" button that opens the deal form with that stage already chosen. The new deal goes to the top of the column.
@@ -152,7 +152,7 @@ These apply to the Organizations, Contacts and Deals tables.
 - **DASH-3** A line chart of revenue won per month across the range.
 - **DASH-4** A bar chart of deals won and deals lost per month across the range.
 - **DASH-5** A funnel of the value that reached each stage, for deals created in the range (Decision 7).
-- **DASH-6** The open pipeline by stage: value and expected revenue for each open stage.
+- **DASH-6** The open pipeline by stage: a full-width bar split by stage, with the value, number of deals and expected revenue of each open stage.
 - **DASH-7** Follow-ups: overdue first, then coming up, each with a Done checkbox and a link to its contact or deal.
 - **DASH-8** Recent activity: the latest 10 activities and automatic entries, each linking to its record.
 - **DASH-9** Months with no data show as zero, not as gaps. Each chart has a text summary for screen readers.
@@ -170,7 +170,7 @@ These apply to the Organizations, Contacts and Deals tables.
 
 - **NFR-1 Speed.** With 3,000 records of each kind: search, sort and paging update in under 100 ms; the pipeline opens in under 1 second and a drag feels instant; the dashboard loads in under 1 second.
 - **NFR-2 Browsers.** Works in the current Chrome and Edge. Firefox and Safari are not tested.
-- **NFR-3 Screens.** Designed for laptop and desktop screens, 1280 px wide and up. At 1024 px everything still works, with the pipeline scrolling sideways.
+- **NFR-3 Screens.** Designed for laptop and desktop screens, 1280 px wide and up, where the whole pipeline board fits without scrolling sideways. At 1024 px everything still works, with the pipeline scrolling sideways.
 - **NFR-4 Offline.** Nothing is loaded from the internet at runtime: fonts, icons and libraries are bundled.
 - **NFR-5 Accessibility.** Everything can be done with the keyboard, focus is always visible, every form field has a label, and text meets WCAG AA contrast (4.5:1, or 3:1 for large text).
 - **NFR-6 Errors.** If the server is unreachable or rejects a change, the screen says so in plain words and nothing is lost silently. The browser console shows no errors in normal use.
@@ -361,23 +361,43 @@ Routes: `/` (Dashboard), `/pipeline`, `/deals`, `/deals/:id`, `/contacts`, `/con
 
 ### 4.6 Screens
 
-**Layout.** A fixed sidebar, 232 px wide, on the page background, with the "Accountable" wordmark and the five sections. Each section has an icon and a label. The current one sits on a white rounded pill with Midnight text. The main area has a page header: the title in Instrument Sans at 28 px, with the page's main action on the right, such as "Add deal". The header has no rule under it. Content sits in white rounded panels separated by 24 px of space.
+#### Chosen look: mockup C, Bold tiles
+
+Three mockups of the dashboard and pipeline were made in `docs/mockups/`, each an HTML file with a screenshot beside it. Mockup C, Bold tiles (`docs/mockups/mockup-c-bold-tiles.html` and `.png`), was chosen. It's the reference for the look of every screen, and the layout below follows it. Where the mockup and this spec differ, this spec wins.
+
+What sets C apart from A (Clear ledger) and B (Midnight frame):
+
+- The four headline figures are tiles filled with the brand colors, so the dashboard's state reads at a glance.
+- A full-width bar shows the open pipeline by stage on both the dashboard and the pipeline, which ties the two screens together.
+- The whole pipeline board fits on a laptop screen with no sideways scrolling: the four open stages share the width, and Won and Lost share one narrower column.
+- Each pipeline card has a meter for its probability of close.
+
+**Layout.** The sidebar is a white rounded panel, 216 px wide, floating 16 px in from the edges of the page background. At the top are the wordmark (a Midnight rounded square with a Sea Green "A", then "Accountable") and the tagline in Instrument Serif. Below are the five sections, each with an icon and a label; the current one is a Midnight rounded bar with white text. The main area has a page header: a short line in Instrument Serif above the title, which is in Instrument Sans at 28 px, with the page's main action or the range picker on the right. The header has no rule under it. Content sits in white rounded panels separated by 16–20 px of space.
 
 **Dashboard.** Top to bottom:
 
-1. Header with "Dashboard" and the range picker, a segmented control: 3 months · 6 months · 12 months · Year to date.
-2. Summary row of four cards: Revenue won, Deals won, Open pipeline, Expected revenue. Each is a large JetBrains Mono figure, with a small label and a comparison line such as "12 open deals".
-3. Two charts side by side. Left (wider): "Revenue won" line chart, Sea Green line with a light Sea Green area fill under it, the one gradient on the page. Right: "Deals won and lost" grouped bar chart, won in Sea Green and lost in Sea Mist.
-4. Two panels side by side. Left: "Funnel" with horizontal bars, one per stage from New to Won in the stage colors, each labelled with its value and its share of New. Right: "Open pipeline by stage" with a bar per open stage showing value, and the expected revenue overlaid in a darker shade of the same color.
-5. Two panels side by side. Left: "Follow-ups", with Overdue (Raspberry badge with a count) then Coming up. Each row has a Done checkbox, the type icon, the description, the due date and a link to the contact or deal. Right: "Recent activity", the latest 10 entries.
+1. Header: the date in Instrument Serif, such as "Wednesday 9 December 2026", above "Dashboard". On the right, the range picker, a segmented control on white: 3 months · 6 months · 12 months · Year to date. The chosen range is a Sea Green segment with Midnight text.
+2. Four figure tiles in a row, filled with color: Revenue won (Sea Green), Deals won (Marigold), Open pipeline (Coral), each with Midnight text, and Expected revenue (Midnight, with white text and a Sea Mist comparison line). Each has a label, a large JetBrains Mono figure, and a comparison line such as "26 open deals · 4 late".
+3. "Open pipeline", a full-width panel. It shows a 40 px bar split into the four open stages in their colors, each segment as wide as its share of the open value, with 2 px gaps between segments. Under each segment are the stage name, its value, its number of deals and its expected revenue, such as "$318k · 6 deals · $159k expected". There's a "View pipeline" link at the top right. This is the open pipeline by stage in DASH-6.
+4. Two charts side by side, of equal width. Left: "Revenue won", a 2 px Sea Green line with a light Sea Green area fill under it, the one gradient on the page. The highest month and the latest month are labelled, and a note says the current month is month to date. Right: "Deals won and lost", a grouped bar chart with won in Sea Green and lost in the chart grey `#8FA3A9`, with a legend.
+5. Three panels side by side. "Funnel" has horizontal bars, one per stage from New to Won in the stage colors. Each bar has the stage name and its share of New as the row label, and its value at the bar's end. "Follow-ups" lists Overdue (Raspberry badge with a count) then Coming up. Each row has a Done checkbox, the type icon, the description, the due date and a link to the contact or deal. "Recent activity" shows the latest 10 entries.
 
-Charts use Midnight for axis text, a light grid (`#E1E8EA`), tooltips on white panels, and money on axes in short form ("$40k") with the axis titled "USD".
+Charts use Midnight and muted ink for axis text, a light grid (`#E1E8EA`), tooltips on white panels, and money on axes in short form ("$40k") with the axis titled "USD". Every colored bar or segment carries its stage name, because Marigold and Coral are hard to tell apart by color alone.
 
-**Pipeline.** The header shows "Pipeline" with "Open pipeline $1,240,000 USD · Expected $512,300 USD" in JetBrains Mono, and an "Add deal" button. Below are six columns, each 280 px wide, on the page background. The board scrolls sideways if needed, and each column scrolls on its own.
+**Pipeline.**
 
-- Column heading: a 10 px dot in the stage color, the stage name, the count, then the total and expected revenue on a second line. Then a "+" button to add a deal in that stage.
-- Card: a white rounded card. The deal name is in semibold, with the organization under it. Then the value in JetBrains Mono and the probability, then the close date, with a Raspberry "Late" badge when late. A "⋯" menu holds the move actions.
-- While dragging, the card lifts with a soft shadow, and a placeholder of the same height shows where it will land. The column under the pointer gets a faint tint of its stage color.
+- **Header:** "26 open deals · 4 late" in Instrument Serif above "Pipeline", and an "Add deal" button on the right.
+- **Totals panel:** a white panel with "Open pipeline $1,010,000 USD · expected $436,100 USD" and a slim 12 px version of the dashboard's stage bar, labelled the same way.
+- **Board:** five columns fill the rest of the screen. The four open stages (New, Qualified, Proposal, Negotiation) share the width equally, at no less than 170 px each, which fits the board at 1280 px (216 px sidebar and its 16 px margin, 60 px of page padding, the 236 px closed column and four 14 px gaps). A fifth column, 236 px wide, holds Won above Lost, each taking half the height. Below 1280 px wide, the board scrolls sideways. Each column, and each half of the closed column, scrolls on its own. Columns sit on a light translucent white over the page background.
+- **Column heading:** a 10 px dot in the stage color, the stage name, the count and a "+" button to add a deal in that stage. Below them, the total value on one line and the expected revenue on the next. Won and Lost add "Closed in the last 90 days".
+- **Card in an open column:** a white rounded card with:
+  - the deal name in semibold, with the "⋯" menu for the move actions;
+  - the organization;
+  - a 4 px meter in the stage color, filled to the probability of close;
+  - the value in JetBrains Mono, with the probability on the right;
+  - the close date, with a Raspberry "Late" badge when late.
+- **Card in Won or Lost:** a compact card with the deal name, the "⋯" menu, the value and the probability. The organization, meter and close date are left out to save height; the deal page has them.
+- **While dragging:** the card lifts with a soft shadow, and a placeholder of the same height shows where it will land. The column under the pointer gets a faint tint of its stage color.
 
 **Tables (Organizations, Contacts, Deals).** One white panel holds the toolbar (search box, and on Contacts the status filter) and then the table. Rows are 48 px high, with a light hover background and no vertical lines; rows are separated by a 1 px `#E8EEF0` line. Numbers and dates are right-aligned in JetBrains Mono. Stage and status show as small badges. Row actions (Edit, Delete) are icon buttons with text labels for screen readers, always visible. Page controls sit at the bottom right.
 
@@ -399,7 +419,7 @@ The brand skill takes priority over any general design guidance.
 
 - Instrument Sans for headings, body, labels and buttons. Headings are 600 weight, body 400, at 14 px for tables and forms and 15 px for body text.
 - JetBrains Mono for money, counts, percentages, dates in tables, and IDs.
-- Instrument Serif for accents only: the tagline under the wordmark in the sidebar ("Sales, kept in order") and the empty-state lines.
+- Instrument Serif for accents only: the tagline under the wordmark in the sidebar ("Sales, kept in order"), the short line above each page title (the date on the dashboard, "26 open deals · 4 late" on the pipeline), and the empty-state lines.
 
 #### Colors
 
@@ -413,7 +433,8 @@ Brand colors, as tokens:
 | `--cerulean` | `#118AB2` | Negotiation stage, information |
 | `--raspberry` | `#EF476F` | Late and overdue, destructive actions |
 | `--midnight` | `#073B4C` | All body text, Won stage, focus ring |
-| `--sea-mist` | `#CDD8DB` | Lost stage, lost series, disabled |
+| `--sea-mist` | `#CDD8DB` | Lost stage dot and badge, disabled, comparison line on the Midnight tile |
+| `--chart-grey` | `#8FA3A9` | Lost bars in charts, where Sea Mist is too faint on white |
 | `--page` | `#F0F4F5` | Page background |
 | `--panel` | `#FFFFFF` | Panels and cards |
 
