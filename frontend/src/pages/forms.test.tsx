@@ -122,6 +122,39 @@ describe("DealForm", () => {
     expect(posted[0].close_date).toBe("2027-01-08");
   });
 
+  it("a new deal in Won or Lost closes today, unless a close date is typed", async () => {
+    const posted: Record<string, unknown>[] = [];
+    mockApi((body) => {
+      posted.push(body as Record<string, unknown>);
+      return { id: 9 };
+    });
+    const { unmount } = renderWithProviders(<DealForm open onOpenChange={() => {}} stage="won" />);
+    await waitFor(() => expect(screen.getByLabelText(/^Close date/)).toHaveValue("2026-12-09"));
+    await userEvent.type(screen.getByLabelText(/^Name/), "Won on the board");
+    await userEvent.type(screen.getByLabelText(/^Value in USD/), "10000");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ stage: "won", close_date: "2026-12-09" });
+    unmount();
+
+    // Choosing Lost in the form moves the default to today as well; back to an open stage, 30 days ahead.
+    renderWithProviders(<DealForm open onOpenChange={() => {}} />);
+    await waitFor(() => expect(screen.getByLabelText(/^Close date/)).toHaveValue("2027-01-08"));
+    await userEvent.click(screen.getByLabelText(/^Stage/));
+    await userEvent.click(screen.getByRole("option", { name: "Lost" }));
+    expect(screen.getByLabelText(/^Close date/)).toHaveValue("2026-12-09");
+    await userEvent.click(screen.getByLabelText(/^Stage/));
+    await userEvent.click(screen.getByRole("option", { name: "Qualified" }));
+    expect(screen.getByLabelText(/^Close date/)).toHaveValue("2027-01-08");
+
+    // A date typed by hand stays when the stage changes.
+    await userEvent.clear(screen.getByLabelText(/^Close date/));
+    await userEvent.type(screen.getByLabelText(/^Close date/), "2026-11-30");
+    await userEvent.click(screen.getByLabelText(/^Stage/));
+    await userEvent.click(screen.getByRole("option", { name: "Won" }));
+    expect(screen.getByLabelText(/^Close date/)).toHaveValue("2026-11-30");
+  });
+
   it("shows a server error next to its field", async () => {
     mockFetch({
       "/api/organizations": organizations,

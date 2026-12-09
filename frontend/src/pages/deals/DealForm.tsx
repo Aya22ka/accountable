@@ -10,7 +10,7 @@ import { FormDialog } from "../../components/FormDialog";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { useToast } from "../../components/Toasts";
 import { expectedRevenue, formatMoney, toIsoDate } from "../../lib/format";
-import { STAGE_LABELS, STAGES, USUAL_PROBABILITY, type Stage } from "../../lib/stages";
+import { isOpen, STAGE_LABELS, STAGES, USUAL_PROBABILITY, type Stage } from "../../lib/stages";
 
 const wholeNumber = (v: string) => v.replace(/[,$\s]/g, "");
 
@@ -48,13 +48,18 @@ interface DealFormProps {
   onSaved?: (deal: DealDetail) => void;
 }
 
-function inAMonth(): string {
-  const d = new Date();
+/**
+ * A new deal's close date: today in Won or Lost, where it's the actual close date (Decision 5), and in 30 days
+ * in an open stage, where it's the expected one.
+ */
+export function defaultCloseDate(stage: Stage, today: string): string {
+  if (!isOpen(stage)) return today;
+  const d = new Date(today + "T00:00:00");
   d.setDate(d.getDate() + 30);
   return toIsoDate(d);
 }
 
-function initial(deal: Deal | null | undefined, props: DealFormProps, defaultClose: string): Values {
+function initial(deal: Deal | null | undefined, props: DealFormProps, today: string): Values {
   if (deal) {
     return {
       name: deal.name,
@@ -74,7 +79,7 @@ function initial(deal: Deal | null | undefined, props: DealFormProps, defaultClo
     stage,
     value: "",
     probability: String(USUAL_PROBABILITY[stage]),
-    close_date: defaultClose,
+    close_date: defaultCloseDate(stage, today),
   };
 }
 
@@ -89,26 +94,31 @@ export function DealForm(props: DealFormProps) {
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
   const probabilityByHand = useRef(false);
-  const defaultClose = useMemo(() => {
-    if (!today.data) return inAMonth();
-    const d = new Date(today.data + "T00:00:00");
-    d.setDate(d.getDate() + 30);
-    return toIsoDate(d);
-  }, [today.data]);
+  const closeDateByHand = useRef(false);
+  // The server's today once it has answered; the computer's until then (they run on the same computer).
+  const todayIso = today.data ?? toIsoDate(new Date());
 
   const { register, handleSubmit, formState, reset, setError, control, setValue, getValues } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: initial(deal, props, defaultClose),
+    defaultValues: initial(deal, props, todayIso),
   });
 
   useEffect(() => {
     if (open) {
-      reset(initial(deal, props, defaultClose));
+      reset(initial(deal, props, todayIso));
       probabilityByHand.current = false;
+      closeDateByHand.current = false;
       setFormError(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, deal, props.stage, props.organizationId, props.contactId, reset]);
+
+  // If the server's today arrives after a new-deal form opened, its default close date follows it.
+  useEffect(() => {
+    if (open && !editing && !closeDateByHand.current) {
+      setValue("close_date", defaultCloseDate(getValues("stage"), todayIso));
+    }
+  }, [open, editing, todayIso, setValue, getValues]);
 
   const orgOptions = useMemo(
     () => (organizations.data ?? []).map((o) => ({ value: String(o.id), label: o.name, detail: o.industry ?? undefined })),
@@ -134,6 +144,11 @@ export function DealForm(props: DealFormProps) {
     // A new stage brings its usual probability, unless the probability was typed by hand in this form.
     if (!probabilityByHand.current) {
       setValue("probability", String(USUAL_PROBABILITY[stage]), { shouldDirty: true, shouldValidate: true });
+    }
+    // A new deal's close date follows the stage too, unless it was typed by hand. (On an existing deal,
+    // the server sets the close date to today when the stage changes to Won or Lost.)
+    if (!editing && !closeDateByHand.current) {
+      setValue("close_date", defaultCloseDate(stage, todayIso), { shouldDirty: true, shouldValidate: true });
     }
   }
 
@@ -253,7 +268,7 @@ export function DealForm(props: DealFormProps) {
           )}
         </Field>
         <Field label="Close date" required error={formState.errors.close_date?.message}>
-          {(c) => <input className={inputClass} type="date" {...c} {...register("close_date")} />}
+          {(c) => <input className={inputClass} type="date" {...c} {...register("close_date", { onChange: () => (closeDateByHand.current = true) })} />}
         </Field>
       </FieldRow>
       <FieldRow>
