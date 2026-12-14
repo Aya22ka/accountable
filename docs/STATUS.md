@@ -1,5 +1,9 @@
 The MVP is built and its automated tests pass. `docs/spec.md` describes the whole product as it stands today, and `docs/TECH_STACK.md` has the stack. The MVP's intent and the build plan that was followed are in `docs/changes/mvp/`. Stage 6 is complete.
 
+## Dark mode (in progress)
+
+On the `dark-mode` branch. The intent is agreed, in `docs/changes/dark-mode/intent.md`, and `docs/spec.md` now describes the product with dark mode. The dark mockup, `docs/mockups/5-dark-mode.html`, is waiting for the project owner's approval, with `5-dark-mode-dashboard.png` and `5-dark-mode-pipeline.png` beside it. Its toggle works and is remembered after a reload. The mockups' shared tokens now hold both modes, and Mockups 1 to 4 render exactly as before. Nothing in the app has changed yet: the plan comes next.
+
 ## Quality checks
 
 ### Improving the harness

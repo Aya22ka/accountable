@@ -1,4 +1,4 @@
-/* Shared by all three mockups, so each one shows exactly the same figures.
+/* Shared by the mockups, so each one shows exactly the same figures.
    "Today" is Oct 31, 2026. Everything here is fictional. Every total is worked out
    from the deals below, using the rules in docs/spec.md. */
 
@@ -8,7 +8,7 @@
     { name: "Qualified", key: "qualified", fill: "#FFC145", ink: "#073B4C", usual: 20 },
     { name: "Proposal", key: "proposal", fill: "#F78C6B", ink: "#073B4C", usual: 40 },
     { name: "Negotiation", key: "negotiation", fill: "#118AB2", ink: "#FFFFFF", usual: 70 },
-    { name: "Won", key: "won", fill: "#073B4C", ink: "#CDD8DB", usual: 100 },
+    { name: "Won", key: "won", fill: "var(--won-fill)", ink: "var(--won-ink)", usual: 100 },
     { name: "Lost", key: "lost", fill: "#EF476F", ink: "#FFFFFF", usual: 0 },
   ];
   const OPEN = STAGES.slice(0, 4);
@@ -231,23 +231,26 @@
     const ticks = [0.25, 0.5, 0.75, 1];
     ticks.forEach((t) => {
       const yy = y(top * t);
-      out += `<line x1="${m.left}" x2="${o.axisRight ? w : w - m.right}" y1="${yy}" y2="${yy}" stroke="#E4ECEE"/>`;
+      out += `<line x1="${m.left}" x2="${o.axisRight ? w : w - m.right}" y1="${yy}" y2="${yy}" stroke="var(--grid)"/>`;
     });
     out += `<path d="${area}" fill="${fill}"/>`;
-    const axisClass = o.axisStrong ? ' class="strong"' : "";
+    /* Text the fill reaches is set in ink on fill, so it reads in both modes. */
+    const fillTop = pts[11][1];
     ticks.forEach((t) => {
       const place = o.axisRight ? `x="${w - 12}" y="${y(top * t) - 5}"` : `x="${m.left - 10}" y="${y(top * t) + 4}"`;
+      const onFill = o.bleed && o.axisRight && y(top * t) - 15 > fillTop;
+      const axisClass = onFill ? ' class="on-fill"' : o.axisStrong ? ' class="strong"' : "";
       out += `<text${axisClass} ${place} text-anchor="end">${shortMoney(top * t)}</text>`;
     });
     if (!o.bleed) out += `<text x="${m.left - 10}" y="${m.top + ih + 4}" text-anchor="end">$0</text>`;
-    out += `<path d="${line(pts.slice(0, 11))}" fill="none" stroke="#073B4C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    out += `<path d="${line(pts.slice(10))}" fill="none" stroke="#073B4C" stroke-width="2" stroke-dasharray="4 4"/>`;
+    out += `<path d="${line(pts.slice(0, 11))}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    out += `<path d="${line(pts.slice(10))}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 4"/>`;
     months.forEach((d, i) => {
-      const cls = o.axisStrong ? ' class="strong"' : "";
+      const cls = o.bleed ? ' class="on-fill"' : o.axisStrong ? ' class="strong"' : "";
       out += `<text${cls} x="${x(i)}" y="${h - 8}" text-anchor="middle">${d.month}</text>`;
     });
     const [lx, ly] = pts[11];
-    out += `<circle cx="${lx}" cy="${ly}" r="5" fill="#073B4C" stroke="#fff" stroke-width="2"/>`;
+    out += `<circle cx="${lx}" cy="${ly}" r="5" fill="var(--ink)" stroke="var(--panel)" stroke-width="2"/>`;
     if (!o.noLabel) out += `<text class="strong" x="${lx - 10}" y="${ly - 12}" text-anchor="end">${money(thisMonth.revenue)} so far</text>`;
     months.forEach((d, i) => {
       out += `<rect x="${x(i) - iw / 22}" y="${m.top}" width="${iw / 11}" height="${ih}" fill="transparent"><title>${d.month}: ${money(d.revenue)}${i === 11 ? " so far" : ""}</title></rect>`;
@@ -266,7 +269,7 @@
     const y = (v) => m.top + ih - (v / top) * ih;
     let out = `<svg width="${w}" height="${h}" role="img" aria-label="Deals won per month, last 12 months">`;
     [2, 4, 6].forEach((v) => {
-      out += `<line x1="${m.left}" x2="${w - m.right}" y1="${y(v)}" y2="${y(v)}" stroke="#E4ECEE"/>`;
+      out += `<line x1="${m.left}" x2="${w - m.right}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>`;
       out += `<text x="${m.left - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
     });
     months.forEach((d, i) => {
@@ -274,7 +277,7 @@
       const x0 = cx - bw / 2;
       const yy = y(d.deals);
       const r = Math.min(4, bw / 2);
-      const color = i === 11 ? "#839DA5" : "#073B4C";
+      const color = i === 11 ? "var(--soft-bar)" : "var(--ink)";
       const base = m.top + ih;
       out += `<path d="M${x0} ${base} V${yy + r} Q${x0} ${yy} ${x0 + r} ${yy} H${x0 + bw - r} Q${x0 + bw} ${yy} ${x0 + bw} ${yy + r} V${base} Z" fill="${color}"><title>${d.month}: ${d.deals} won${i === 11 ? " so far" : ""}</title></path>`;
       if (o.every || i % 2 === 1) {
@@ -296,6 +299,8 @@
     email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
     note: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
     stage: '<path d="M4 12h14M13 6l6 6-6 6"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   };
   const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 

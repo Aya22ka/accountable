@@ -1,4 +1,5 @@
-/* Shared by all three mockups: the brand's fonts, colors and small parts from docs/spec.md. */
+/* Shared by the mockups: the brand's fonts, colors and small parts from docs/spec.md.
+   The tokens hold both modes. Only Mockup 5 switches to dark, by setting data-theme on <html>. */
 
 @font-face {
   font-family: "Instrument Sans";
@@ -38,9 +39,30 @@
   --chip-info: #107fa4;
   --chip-alert: #d23e62;
   --late-tint: #fdecf1;
+  --ink-on-fill: #073b4c;
+  --won-fill: #073b4c;
+  --won-ink: #cdd8db;
+  --rule: #cdd8db;
+  --grid: #e4ecee;
+  --soft-bar: #839da5;
   --sans: "Instrument Sans", system-ui, sans-serif;
   --serif: "Instrument Serif", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* Dark mode: the brand's #04232E page, black panels and Sea Mist ink. Midnight swaps to Sea Mist. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #04232e;
+  --panel: #000000;
+  --ink: #cdd8db;
+  --muted: #8fa8b0;
+  --late-tint: #3a1422;
+  --won-fill: #cdd8db;
+  --won-ink: #073b4c;
+  --rule: #2f4e58;
+  --grid: #173640;
+  --soft-bar: #6e8a93;
 }
 
 * {
@@ -103,7 +125,7 @@ h2 {
 
 .link {
   text-decoration: underline;
-  text-decoration-color: var(--sea-mist);
+  text-decoration-color: var(--rule);
   text-underline-offset: 3px;
 }
 
@@ -132,11 +154,11 @@ h2 {
   white-space: nowrap;
 }
 
-.chip-new { background: var(--sea-green); color: var(--ink); }
-.chip-qualified { background: var(--marigold); color: var(--ink); }
-.chip-proposal { background: var(--coral); color: var(--ink); }
+.chip-new { background: var(--sea-green); color: var(--ink-on-fill); }
+.chip-qualified { background: var(--marigold); color: var(--ink-on-fill); }
+.chip-proposal { background: var(--coral); color: var(--ink-on-fill); }
 .chip-negotiation { background: var(--chip-info); color: #fff; }
-.chip-won { background: var(--ink); color: var(--sea-mist); }
+.chip-won { background: var(--won-fill); color: var(--won-ink); }
 .chip-lost { background: var(--chip-alert); color: #fff; }
 .chip-alert { background: var(--chip-alert); color: #fff; }
 
@@ -165,7 +187,7 @@ h2 {
   width: 30px;
   height: 30px;
   border-radius: 999px;
-  color: var(--ink);
+  color: var(--ink-on-fill);
 }
 
 .dot .icon {
@@ -186,6 +208,11 @@ svg text {
 
 svg text.strong {
   fill: var(--ink);
+  font-weight: 500;
+}
+
+svg text.on-fill {
+  fill: var(--ink-on-fill);
   font-weight: 500;
 }
 
