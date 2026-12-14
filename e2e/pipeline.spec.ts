@@ -50,6 +50,32 @@ test("six columns in order, each headed by its stage color", async ({ page }) =>
   }
 });
 
+test("in dark mode Won turns Sea Mist with Midnight text, the other stages keep their colors, and late cards their tint", async ({
+  page,
+  request,
+}) => {
+  await addLinkedDeal(request, "Running late", { stage: "proposal", close_date: isoDay(-3) });
+  await page.goto("/pipeline");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+
+  const midnight = "rgb(7, 59, 76)";
+  const white = "rgb(255, 255, 255)";
+  const expected = [
+    ["new", "rgb(6, 214, 160)", midnight],
+    ["qualified", "rgb(255, 193, 69)", midnight],
+    ["proposal", "rgb(247, 140, 107)", midnight],
+    ["negotiation", "rgb(17, 138, 178)", white],
+    ["won", "rgb(205, 216, 219)", midnight],
+    ["lost", "rgb(239, 71, 111)", white],
+  ];
+  for (const [stage, fill, text] of expected) {
+    const head = column(page, stage).locator("> div").first();
+    await expect(head).toHaveCSS("background-color", fill);
+    await expect(head).toHaveCSS("color", text);
+  }
+  await expect(card(page, "Running late")).toHaveCSS("background-color", "rgb(58, 20, 34)");
+});
+
 test("dragging to another column changes the stage and probability, and the Deals table shows both", async ({
   page,
   request,

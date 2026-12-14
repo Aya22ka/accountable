@@ -295,3 +295,135 @@ export async function holdOver(page: Page, name: string, spot: Spot) {
   await page.mouse.move(spot.x, spot.y, { steps: 12 });
   await page.mouse.move(spot.x, spot.y + 1);
 }
+
+export type LowContrast = { text: string; color: string; background: string; ratio: number };
+
+/**
+ * Every visible text inside `scope` that reads below 4.5:1 against what's painted under it,
+ * including the chart fills under SVG labels. The spec's exceptions are left out: white on the
+ * brand's Cerulean and Raspberry, and disabled controls. Text that's scrolled away or covered is skipped.
+ */
+export function lowContrastText(page: Page, scope = "body"): Promise<LowContrast[]> {
+  return page.evaluate((selector) => {
+    type Rgba = [number, number, number, number];
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d", { willReadFrequently: true })!;
+
+    // Chrome reports some colors as oklab() or color(), so the canvas turns any of them into bytes.
+    function parse(color: string): Rgba {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+      return [red, green, blue, alpha / 255];
+    }
+
+    const over = (top: Rgba, under: Rgba): Rgba => {
+      const mix = (index: number) => top[index] * top[3] + under[index] * (1 - top[3]);
+      return [mix(0), mix(1), mix(2), 1];
+    };
+
+    const luminance = ([red, green, blue]: Rgba) => {
+      const linear = (channel: number) => {
+        const value = channel / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+    };
+
+    const ratio = (one: Rgba, two: Rgba) => {
+      const [light, dark] = [luminance(one), luminance(two)].sort((a, b) => b - a);
+      return (light + 0.05) / (dark + 0.05);
+    };
+
+    const SHAPES = new Set(["path", "rect", "circle", "ellipse", "polygon"]);
+
+    /** What an element paints under any text above it. */
+    function paint(element: Element): Rgba | null {
+      const style = getComputedStyle(element);
+      if (element instanceof SVGElement && SHAPES.has(element.tagName)) {
+        if (!/^(rgb|oklab|color|#)/.test(style.fill)) return null;
+        const fill = parse(style.fill);
+        fill[3] *= Number(style.fillOpacity) * Number(style.opacity);
+        return fill[3] > 0 ? fill : null;
+      }
+      if (element instanceof SVGElement && element.tagName !== "svg") return null;
+      const background = parse(style.backgroundColor);
+      return background[3] > 0 ? background : null;
+    }
+
+    function isShown(element: Element, x: number, y: number) {
+      if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
+      if (getComputedStyle(element).visibility !== "visible") return false;
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (Number(style.opacity) === 0) return false;
+        if (style.overflowX !== "visible" || style.overflowY !== "visible") {
+          const box = node.getBoundingClientRect();
+          if (x < box.left || x > box.right || y < box.top || y > box.bottom) return false;
+        }
+      }
+      return true;
+    }
+
+    /** The layers under the text, top first, or null if something else covers it. */
+    function layersUnder(element: Element, x: number, y: number): Rgba[] | null {
+      const stack = document.elementsFromPoint(x, y);
+      const at = stack.findIndex((item) => item === element || item.contains(element));
+      if (at === -1) return null;
+      const above = stack.slice(0, at).filter((item) => !element.contains(item));
+      if (above.some((item) => paint(item))) return null;
+      const own = element instanceof SVGElement ? [] : [element];
+      const below = stack.slice(stack[at] === element ? at + 1 : at);
+      return [...own, ...below].map(paint).filter((layer): layer is Rgba => layer !== null);
+    }
+
+    const WHITE: Rgba = [255, 255, 255, 1];
+    const BRAND_EXCEPTIONS = ["#118ab2", "#ef476f"].map(parse);
+    const same = (one: Rgba, two: Rgba) => one.slice(0, 3).every((value, index) => Math.abs(value - two[index]) < 1);
+    const show = (color: Rgba) => `rgb(${color.slice(0, 3).map(Math.round).join(", ")})`;
+
+    /** The problem with one text, or null if it reads well, is hidden or is an agreed exception. */
+    function check(node: Node, element: Element): LowContrast | null {
+      if (element.closest(':disabled, [aria-disabled="true"], script, style')) return null;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const box = range.getBoundingClientRect();
+      if (box.width < 2 || box.height < 2) return null;
+      const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+      if (!isShown(element, x, y)) return null;
+
+      const layers = layersUnder(element, x, y);
+      if (!layers) return null;
+      const background = layers.reverse().reduce((under, layer) => over(layer, under), WHITE);
+      const style = getComputedStyle(element);
+      const color = over(parse(element instanceof SVGElement ? style.fill : style.color), background);
+      if (same(color, WHITE) && BRAND_EXCEPTIONS.some((brand) => same(background, brand))) return null;
+
+      const reached = ratio(color, background);
+      if (reached >= 4.5) return null;
+      return {
+        text: node.textContent!.trim().slice(0, 40),
+        color: show(color),
+        background: show(background),
+        ratio: Math.round(reached * 100) / 100,
+      };
+    }
+
+    const root = document.querySelector(selector);
+    if (!root) throw new Error(`Nothing matches ${selector}`);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const checked = new Set<Element>();
+    const problems: LowContrast[] = [];
+
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const element = node.parentElement;
+      if (!element || checked.has(element) || !node.textContent?.trim()) continue;
+      checked.add(element);
+      const problem = check(node, element);
+      if (problem) problems.push(problem);
+    }
+    return problems;
+  }, scope);
+}

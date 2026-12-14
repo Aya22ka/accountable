@@ -1,11 +1,13 @@
 @import "tailwindcss";
 
-/* Values from docs/mockups/shared.css and the spec's color tokens. */
+/* Values from docs/mockups/shared.css and the spec's color tokens. These are light mode's.
+   Every color in the app is one of these: nothing else in frontend/src names a color. */
 @theme {
   --color-page: #f0f4f5;
   --color-panel: #ffffff;
   --color-ink: #073b4c;
   --color-muted: #4a6b76;
+  --color-on-fill: #073b4c;
   --color-sea-green: #06d6a0;
   --color-sea-green-text: #047a5b;
   --color-marigold: #ffc145;
@@ -13,12 +15,22 @@
   --color-coral: #f78c6b;
   --color-cerulean: #118ab2;
   --color-raspberry: #ef476f;
-  --color-sea-mist: #cdd8db;
   --color-chip-info: #107fa4;
   --color-chip-alert: #d23e62;
+  --color-won-fill: #073b4c;
+  --color-won-ink: #cdd8db;
   --color-late-tint: #fdecf1;
+  --color-rule: #cdd8db;
   --color-grid: #e4ecee;
   --color-bar-soft: #839da5;
+  --color-scrim: color-mix(in oklab, #073b4c 40%, transparent);
+
+  /* Used as shadow-(--shadow-dialog), never shadow-dialog: Tailwind copies a theme
+     shadow into its utility, so dark mode's value would never reach it. */
+  --shadow-dialog: 0 12px 40px #073b4c3d;
+  --shadow-popover: 0 8px 28px #073b4c33;
+  --shadow-tooltip: 0 6px 20px #073b4c2e;
+  --shadow-lift: 0 10px 28px #073b4c38;
 
   --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
@@ -47,6 +59,39 @@
     to {
       transform: scale(1);
     }
+  }
+}
+
+/* Dark mode: the brand's #04232E page, black panels and Sea Mist ink, with Midnight
+   swapped to Sea Mist for Won. :root keeps this ahead of the @theme values above,
+   which Tailwind writes on :root too. index.html sets the attribute before the first paint. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-page: #04232e;
+  --color-panel: #000000;
+  --color-ink: #cdd8db;
+  --color-muted: #8fa8b0;
+  --color-sea-green-text: #4be3b8;
+  --color-marigold-text: #ffd27a;
+  --color-won-fill: #cdd8db;
+  --color-won-ink: #073b4c;
+  --color-late-tint: #3a1422;
+  --color-rule: #2f4e58;
+  --color-grid: #173640;
+  --color-bar-soft: #6e8a93;
+  --color-scrim: #00000099;
+
+  /* A shadow barely shows on a dark page, so floating parts also get a 1px edge in Rule. */
+  --shadow-dialog: 0 0 0 1px var(--color-rule), 0 12px 40px #00000099;
+  --shadow-popover: 0 0 0 1px var(--color-rule), 0 8px 28px #0000008c;
+  --shadow-tooltip: 0 0 0 1px var(--color-rule), 0 6px 20px #00000080;
+  --shadow-lift: 0 0 0 1px var(--color-rule), 0 10px 28px #00000099;
+
+  /* Sonner draws its messages in its own colors. Light mode keeps them as they are. */
+  [data-sonner-toaster] {
+    --normal-bg: var(--color-panel);
+    --normal-border: var(--color-rule);
+    --normal-text: var(--color-ink);
   }
 }
 
@@ -90,7 +135,7 @@
 
 @utility link {
   text-decoration: underline;
-  text-decoration-color: var(--color-sea-mist);
+  text-decoration-color: var(--color-rule);
   text-underline-offset: 3px;
 
   &:hover {
@@ -151,7 +196,7 @@
 
   .btn-primary {
     background: var(--color-sea-green);
-    color: var(--color-ink);
+    color: var(--color-on-fill);
   }
 
   .btn-secondary {
@@ -161,7 +206,7 @@
 
   .btn-danger {
     background: var(--color-raspberry);
-    color: #fff;
+    color: var(--color-white);
   }
 
   .icon-btn {

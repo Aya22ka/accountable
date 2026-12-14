@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
     <title>Accountable</title>
+    <!-- Linked here rather than imported by main.tsx, so the page has its colors before any script runs. -->
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script>
+      // Before the first paint, so a dark page never flashes light. Anything but "dark",
+      // or storage the browser blocks, means light. src/lib/theme.ts writes this key.
+      try {
+        if (localStorage.getItem("accountable-theme") === "dark") document.documentElement.dataset.theme = "dark";
+      } catch {
+        // Blocked storage: stay in light mode.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

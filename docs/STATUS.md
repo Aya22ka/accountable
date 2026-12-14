@@ -1,8 +1,32 @@
 The MVP is built and its automated tests pass. `docs/spec.md` describes the whole product as it stands today, and `docs/TECH_STACK.md` has the stack. The MVP's intent and the build plan that was followed are in `docs/changes/mvp/`. Stage 6 is complete.
 
-## Dark mode (in progress)
+## Dark mode (built, awaiting the project owner)
 
-On the `dark-mode` branch. The intent is agreed, in `docs/changes/dark-mode/intent.md`, and `docs/spec.md` now describes the product with dark mode. The dark mockup, `docs/mockups/5-dark-mode.html`, is waiting for the project owner's approval, with `5-dark-mode-dashboard.png` and `5-dark-mode-pipeline.png` beside it. Its toggle works and is remembered after a reload. The mockups' shared tokens now hold both modes, and Mockups 1 to 4 render exactly as before. Nothing in the app has changed yet: the plan comes next.
+On the `dark-mode` branch, built to `docs/changes/dark-mode/plan.md`. The intent is in `docs/changes/dark-mode/intent.md`, and `docs/spec.md` describes the product with dark mode (N7, N8, Q5, decision 8). Nothing is committed yet: the commits are the project owner's.
+
+### What was built
+
+- **Tokens:** every color is a token in `frontend/src/styles.css`, with new ones for Ink on fill, Won fill and ink, Rule, Scrim, and the dialog, picker, tooltip and lifted-card shadows. A `:root[data-theme="dark"]` block gives the dark values from the spec, and `color-scheme: dark`. Text on Sea Green, Marigold and Coral moved from Ink to Ink on fill in every place that relied on it, including the nav pill and the Contacts filter, which only inherited it.
+- **Toggle:** a moon or sun button after the date in the top bar, labeled "Switch to dark mode" or "Switch to light mode". `lib/theme.ts` reads and writes `accountable-theme` in local storage, and falls back to light, with no error, when the browser blocks storage. Sonner gets the mode, and a dark-only block gives its messages Panel, Ink and a Rule edge.
+- **Revenue chart:** a money label is in Ink on fill when the fill reaches its middle, worked out from the last month's revenue in `charts/geometry.ts`.
+
+### Settled differently from the plan, and written back to the spec
+
+- **No flash needed the stylesheet in `index.html`.** The plan's inline script sets the attribute in time, but in the dev server `styles.css` was imported by `main.tsx` and only arrived once every module had loaded, so a dark reload still painted an unstyled white page first. `index.html` now links `styles.css` itself. Light mode was compared pixel for pixel afterwards, and is unchanged.
+- **Shadows are used as `shadow-(--shadow-dialog)`.** Tailwind copies a theme shadow into its utility, so `shadow-dialog` would never pick up the dark value.
+- **A dragged card gets the dark edge too.** Without it, a black card lifted over black cards disappeared into them. The plan gave every dark shadow the edge, and the spec now says so.
+- **A money label counts as on the fill when its middle is.** The mockup used the whole label. They agree on the mockup's figures and on the sample data.
+
+### How it was checked
+
+- **Light mode unchanged:** with the sample data seeded today, screenshots of the dashboard and the pipeline at 1440 by 900 and 1280 by 720, and of every other section, a record page of each kind, the form and delete dialogs, the picker, a chart tooltip and a card being dragged, were compared pixel for pixel before and after. Phases 1 and 2 changed no pixel. From Phase 3 on, the only difference anywhere is a 130 by 14 pixel strip of the top bar, where the date moves left for the toggle.
+- **Dark mode against Mockup 5:** the dashboard and the pipeline match apart from the sample data's dates. Dialogs, the picker, tooltips, messages, the drop slot, a dragged card, record pages and the empty states were looked at in dark mode, at both sizes, with no console errors.
+- **Restart and an emptied database:** in a real Chrome profile, the app reopened in dark after the servers were stopped and started again, with the database emptied in between. The network couldn't be turned off on this computer, so the offline start rests on the end-to-end fixture, which fails any request that leaves the computer. The change adds none.
+- **Tests:** `colors.test.ts`, `styles.test.ts`, `lib/theme.test.tsx`, `components/Shell.test.tsx` and the on-fill cases in `charts/geometry.test.ts`. End to end, `e2e/theme.spec.ts` covers the default, the toggle, remembering after a reload and in a new tab, every section and the floating parts, no flash with `main.tsx` held back, the keyboard, and a contrast walk over every screen and a dialog in both modes. `e2e/pipeline.spec.ts` checks the dark column headers and Late tint. The contrast walk was checked against broken code: with the nav pill, the money labels and the funnel's New label put back on Ink, it fails on each of them at 1.30:1.
+- **Screenshots:** `light-before-*.png`, `light-*.png` and `dark-*.png` for the dashboard and the pipeline are in `docs/changes/dark-mode/`.
+- **`npm run check` on Windows 11:** every check passes, and 1,683 of 1,684 tests. The one failure, "the run uses the installed Chrome", fails the same way with this change stashed: headless Chrome here reports its brand as "HeadlessChrome". The focus ring test in `e2e/quality.spec.ts` now counts the toggle's Tab stop, one press per screen further, and expects the toggle among the controls.
+
+Still to do: the project owner's own walk through both modes.
 
 ## Quality checks
 

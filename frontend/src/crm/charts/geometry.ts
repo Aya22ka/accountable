@@ -35,6 +35,19 @@ export function funnelWidths(values: number[], width: number) {
 }
 
 export const REVENUE_MARGIN = { top: 30, right: 64, bottom: 28, left: 36 };
+const MONEY_LABEL_MIDDLE = 10; // A money label's middle sits this far above its grid line.
+
+type RevenueFill = { height: number; top: number; lastRevenue: number };
+
+/**
+ * Whether the fill reaches a money label, so it needs Ink on fill. The labels sit at the
+ * right edge, where the fill is as high as the last month's revenue. A label counts as on
+ * the fill when its middle is, because it then reads against the fill more than the panel.
+ */
+export function moneyLabelOnFill(value: number, { height, top, lastRevenue }: RevenueFill) {
+  const pixelsPerDollar = (height - REVENUE_MARGIN.top - REVENUE_MARGIN.bottom) / top;
+  return (lastRevenue - value) * pixelsPerDollar > MONEY_LABEL_MIDDLE;
+}
 
 /**
  * The margins are in pixels, but the axes work in months and dollars. The fill runs

@@ -77,7 +77,7 @@ These are the project owner's decisions on points the requirements alone don't s
 - Moving between open stages in the deal form leaves the close date alone, including one that's just been typed. A trip through Won or Lost and back restores it.
 - Leaving the When box untouched keeps an activity's exact time. The box only holds minutes.
 - The light or dark choice is kept in the browser, not the database, so it needs no backend change and `npm run seed` and `npm run empty` leave it alone. Clearing the browser's data puts it back to light.
-- In dark mode, dialogs, the picker list, chart tooltips and messages get a 1px edge, because a shadow barely shows on a dark page.
+- In dark mode, dialogs, the picker list, chart tooltips, messages and a card being dragged get a 1px edge, because a shadow barely shows on a dark page.
 
 ---
 
@@ -337,8 +337,8 @@ backend/accountable/
     routers/                      meta, organizations, contacts, deals, activities, dashboard
 backend/tests/
 frontend/src/
-  main.tsx, App.tsx, styles.css
-  lib/                            fetch client, money and date formatting
+  main.tsx, App.tsx, styles.css   styles.css holds every color, as tokens for both modes
+  lib/                            fetch client, money and date formatting, theme.ts for the light or dark choice
   components/                     Shell, DataTable, RecordPicker, ConfirmDelete, LoadFailed, Chip and others
   crm/
     queries.ts, deals.ts, Timeline.tsx
@@ -504,7 +504,7 @@ A timeline merges activities and stage changes in the backend, removes duplicate
 
 - **Data:** TanStack Query holds all server data, and it refetches when the window regains focus. After any write, invalidate everything. With one user and this little data, that's simple and hard to get wrong.
 - **Today:** the page can stay open for days, so anything on screen that depends on the date uses `useToday`, which checks the clock every minute and whenever the window is used again. The dashboard reads its figures again when the day changes.
-- **Light and dark:** every color is a token in `styles.css`. Light values sit in Tailwind's `@theme`, and dark mode replaces the same tokens under `[data-theme="dark"]` on the `<html>` element, so components never name a mode or a color of their own. Charts reach the tokens through `var()`, so they follow the mode without drawing again. A short inline script in `index.html` reads the choice from local storage, under `accountable-theme`, and sets the attribute before the first paint, which is what stops a flash of light mode. Dark mode also sets `color-scheme: dark`, so the browser's own scrollbars and date pickers match. A missing or unknown value means light. The `Shell` holds the toggle and writes the choice. Sonner is given the current mode too. No package is needed for any of this.
+- **Light and dark:** every color is a token in `styles.css`, and a unit test fails if any other file in `frontend/src` names one. Light values sit in Tailwind's `@theme`, and dark mode replaces the same tokens under `:root[data-theme="dark"]` on the `<html>` element, so components never name a mode or a color of their own. The `:root` keeps the dark block ahead of `@theme`, which Tailwind also writes on `:root`. Charts reach the tokens through `var()`, so they follow the mode without drawing again. Shadows are used as `shadow-(--shadow-dialog)` and never `shadow-dialog`, because Tailwind copies a theme shadow into its utility, where dark mode's value can't reach it. `index.html` links `styles.css` itself, rather than `main.tsx` importing it, so the colors are there before any script runs. A short inline script beside it reads the choice from local storage, under `accountable-theme`, and sets the attribute before the first paint. Together they stop a flash of light mode: in the dev server, a stylesheet imported by `main.tsx` only arrives once every module has loaded. Dark mode also sets `color-scheme: dark`, so the browser's own scrollbars and date pickers match. A missing or unknown value, or storage the browser blocks, means light, with no error. `lib/theme.ts` reads and writes the choice, and the `Shell` holds the toggle. Sonner is given the current mode too, and a dark-only block sets its colors to Panel, Ink and Rule. No package is needed for any of this.
 - **Instant updates:** only the pipeline move and the follow-up tick update the screen before the server replies, and both roll back on failure.
 - **Board figures:** worked out in the browser from the deals list, so they change as a card lands. They use the same formula as the backend, with a unit test on each side using the same cases.
 - **Dragging:** a 6px move starts a drag, so a click still opens the deal. Keyboard dragging comes from dnd-kit's keyboard sensor. Cards are memoized to stay smooth at 500 deals. Columns aren't virtualized, because that conflicts with dropping a card anywhere. Each column is a droppable, and the board has one draggable that's pointed at a card as it's picked up. While a card is dragged, the others slide apart around a pale slot showing where it will land, and the gap closes behind it. `@dnd-kit/sortable` was dropped: its per-card hooks re-render every card each time a drag crosses a card, which took 241ms at 500 deals. The longest task on this board is about 70ms to 180ms, slowest on the first drags after loading.
@@ -599,7 +599,7 @@ Light mode is the default and looks exactly as it did before dark mode, apart fr
 | Small chip, Information | `#107FA4`, white text | the same | Negotiation chips (4.57:1) |
 | Small chip, Alert | `#D23E62`, white text | the same | Late, Overdue and Lost chips (4.56:1) |
 | Late tint | `#FDECF1` | `#3A1422` | Late cards (Ink on it is 10.61:1 light and 11.08:1 dark, Muted ink 6.44:1 dark) |
-| Rule | `#CDD8DB` Sea Mist | `#2F4E58` | Link underlines, the funnel's leader lines, scrollbars, and the edge of floating parts in dark mode |
+| Rule | `#CDD8DB` Sea Mist | `#2F4E58` | Link underlines, the funnel's leader lines, scrollbars, the pipeline's drop slot at half strength, and the edge of floating parts in dark mode |
 | Grid | `#E4ECEE` | `#173640` | Chart grid lines |
 | Soft bar | `#839DA5` | `#6E8A93` | The current month in the deals-won chart |
 | Scrim | Midnight at 40% | Black at 60% | Behind dialogs |
@@ -652,7 +652,7 @@ Numbers are always in JetBrains Mono, so columns of figures line up. Instrument 
 
 - Panels have a 16px radius, cards 10px, inputs and buttons 8px, and chips are fully round.
 - Panels are in the panel color on the page background, with no outline and no shadow.
-- In dark mode, dialogs, the picker list, chart tooltips and messages have a 1px edge in Rule, because their shadow barely shows. Panels and cards still have none.
+- In dark mode, dialogs, the picker list, chart tooltips, messages and a card being dragged have a 1px edge in Rule, because their shadow barely shows. Panels and cards at rest still have none.
 - There are no gradient fills, and no borders on one edge of a panel. There's no line across the top of the page.
 - Late cards are marked by the chip and tint, never a colored edge.
 - Pipeline columns are headed by a solid block in the stage color, never a colored bar or edge.
@@ -661,7 +661,7 @@ Numbers are always in JetBrains Mono, so columns of figures line up. Instrument 
 ### Charts
 
 - **Line chart:** a 2px line in Ink over a solid Sea Green area that runs to the panel's left, right and bottom edges. The line is Midnight in light mode and Sea Mist in dark mode, matching Won, and the fill brings in the brand's primary color without losing the line. The money axis sits inside the panel on the right, and the month labels sit on the fill. The revenue figure sits at the top left on a panel-colored backing, so grid lines don't run through it.
-- **Text on the fill:** month labels, and any money label the fill reaches, are in Ink on fill (Midnight) in both modes. Money labels above the fill are in Ink. The dot on the last point is in the line's color with a ring in the panel color.
+- **Text on the fill:** month labels, and any money label the fill reaches, are in Ink on fill (Midnight) in both modes. Money labels above the fill are in Ink. A label counts as on the fill when its middle is, worked out from the last month's revenue, since the fill's height changes with the data. The dot on the last point is in the line's color with a ring in the panel color.
 - **Line's current month:** the last segment is dashed, so an unfinished month doesn't look like a fall in sales.
 - **Bar chart:** thin bars in Ink, so Midnight in light mode and Sea Mist in dark mode, with 4px rounded tops. The current month is in Soft bar, a shade nearer the panel, labeled "so far".
 - **Sales funnel:** stacked segments narrowing from top to bottom, in stage colors, with 2px gaps and softly rounded corners. The top edge of each segment is as wide as the value that reached it, and the last segment tapers a little further so the shape ends in a neat spout. Each stage name sits inside its segment in the stage's text color. Its full value sits to the right in ink, joined by a dotted leader line in Rule. The percentage carried forward sits in a pill in the Page color, level with the join between two stages, because it describes the step between them. Build it with Recharts' `FunnelChart` and a custom `shape`.
@@ -790,7 +790,7 @@ The end-to-end tests also write Playwright's HTML report, with a screenshot of e
 - An emptied database stays empty after a restart
 - Migrations build the same tables as `tables.py`
 
-**Frontend (Vitest):** money and date formatting, including dates near midnight, expected revenue and board totals using the same cases as the backend, the deal form's stage behavior, and the table's search and sort.
+**Frontend (Vitest):** money and date formatting, including dates near midnight, expected revenue and board totals using the same cases as the backend, the deal form's stage behavior, and the table's search and sort. `colors.test.ts` fails if any file in `frontend/src` other than `styles.css` names a color, and `styles.test.ts` reads both modes from `styles.css` and checks every contrast pair in the color tokens. `lib/theme.test.tsx` and `components/Shell.test.tsx` cover the choice and the toggle, including storage the browser blocks.
 
 **End to end (Playwright Test)**, with the installed Chrome:
 
@@ -809,7 +809,7 @@ The end-to-end tests also write Playwright's HTML report, with a screenshot of e
 | Activities and timelines | A1 to A5, S2, H6 | `e2e/activities.spec.ts` |
 | Dashboard figures | H1 to H8, S1 | `e2e/dashboard.spec.ts` |
 | Light and dark mode | N7, N8 | `e2e/theme.spec.ts` |
-| Look and brand | Visual design, Q5 | By eye, against the chosen mockup and the dark mockup |
+| Look and brand | Visual design, Q5 | `frontend/src/styles.test.ts`, the contrast walk in `e2e/theme.spec.ts`, then by eye against the chosen mockup and the dark mockup |
 | Five questions, two clicks | H9 | `e2e/problem.spec.ts`, then by hand (decision 7) |
 | Real use | Everything | By hand, below |
 | Layout, console, keyboard, Chrome | N3, Q2, Q3, Q4 | `e2e/quality.spec.ts` |
