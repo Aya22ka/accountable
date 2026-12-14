@@ -28,4 +28,33 @@ filterwarnings = ["ignore:Using `httpx` with"]
 dev = [
     "httpx>=0.28.1",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
 ]
+
+[tool.ruff]
+target-version = "py312"
+src = ["backend"]
+line-length = 120
+
+[tool.ruff.lint]
+extend-select = ["C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.src]
+include = ["backend"]
+
+[tool.coverage.run]
+source = ["accountable"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true

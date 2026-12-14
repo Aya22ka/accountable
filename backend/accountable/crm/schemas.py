@@ -1,12 +1,24 @@
 """Pydantic request and reply models, and the plain-English messages for bad input."""
 
 import re
+from collections.abc import Iterable, Mapping
 from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 from fastapi import Path
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PlainSerializer, StrictBool, StrictInt, field_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    StrictBool,
+    StrictInt,
+    field_validator,
+)
+from pydantic_core import PydanticCustomError
 
 Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
 Status = Literal["lead", "qualified", "customer"]
@@ -41,7 +53,7 @@ class FieldError(Exception):
         self.fields = fields
 
 
-def field_messages(errors: list[dict[str, Any]]) -> dict[str, str]:
+def field_messages(errors: Iterable[Mapping[str, Any]]) -> dict[str, str]:
     fields: dict[str, str] = {}
     for error in errors:
         location = error["loc"]
@@ -98,8 +110,19 @@ def _website(value: str | None) -> str | None:
         port_is_fine = parts.port is None or parts.port >= 0  # Reading it is what checks it.
     except ValueError as error:
         raise ValueError(WEBSITE_MESSAGE) from error
-    if parts.scheme.lower() not in ("http", "https") or not parts.hostname or not port_is_fine or re.search(r"\s", value):
+    if (
+        parts.scheme.lower() not in ("http", "https")
+        or not parts.hostname
+        or not port_is_fine
+        or re.search(r"\s", value)
+    ):
         raise ValueError(WEBSITE_MESSAGE)
+    return value
+
+
+def _not_null(value: object) -> object:
+    if value is None:
+        raise PydanticCustomError("null", "This can't be blank")
     return value
 
 
@@ -130,6 +153,9 @@ Probability = Annotated[StrictInt, Field(ge=0, le=100)]
 IncomingTime = Annotated[datetime, AfterValidator(_to_utc)]
 UtcTime = Annotated[datetime, PlainSerializer(_with_z, return_type=str)]
 
+# An edit leaves out what it doesn't change, but can't blank a field that's required.
+type Editable[T] = Annotated[T | None, BeforeValidator(_not_null)]
+
 
 class Request(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -157,7 +183,7 @@ class OrganizationCreate(Request):
 
 
 class OrganizationUpdate(Request):
-    name: Name = None
+    name: Editable[Name] = None
     website: Website = None
     industry: OptionalText = None
     notes: OptionalText = None
@@ -216,12 +242,12 @@ class ContactCreate(Request):
 
 
 class ContactUpdate(Request):
-    name: Name = None
+    name: Editable[Name] = None
     organization_id: Id | None = None
     email: Email = None
     phone: OptionalText = None
     job_title: OptionalText = None
-    status: Status = None
+    status: Editable[Status] = None
 
 
 class Contact(BaseModel):
@@ -262,13 +288,13 @@ class DealCreate(Request):
 
 
 class DealUpdate(Request):
-    name: Name = None
+    name: Editable[Name] = None
     organization_id: Id | None = None
     main_contact_id: Id | None = None
-    stage: Stage = None
-    value: Dollars = None
-    probability: Probability = None
-    close_date: date = None
+    stage: Editable[Stage] = None
+    value: Editable[Dollars] = None
+    probability: Editable[Probability] = None
+    close_date: Editable[date] = None
 
 
 class DealMove(Request):
@@ -322,11 +348,11 @@ class ActivityCreate(Request):
 
 
 class ActivityUpdate(Request):
-    type: ActivityType = None
-    description: Description = None
-    occurred_at: IncomingTime = None
+    type: Editable[ActivityType] = None
+    description: Editable[Description] = None
+    occurred_at: Editable[IncomingTime] = None
     follow_up_date: date | None = None
-    follow_up_done: StrictBool = None
+    follow_up_done: Editable[StrictBool] = None
 
 
 class Activity(BaseModel):

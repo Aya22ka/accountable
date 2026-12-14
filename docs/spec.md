@@ -299,11 +299,13 @@ The browser only ever talks to one address, so the backend needs no cross-origin
 package.json, package-lock.json   root scripts, npm workspace for frontend/
 pyproject.toml, uv.lock           backend/accountable/ as an installable package
 playwright.config.ts
+eslint.config.js, .prettierrc.json, .prettierignore, .gitleaks.toml   settings for npm run check
 shared/                           expected-revenue-cases.json and website-cases.json, read by both unit test suites
 scripts/
   setup.mjs                       shared setup, used by the scripts below that start things, Node built-ins only
   dev.mjs                         npm run dev
-  test.mjs                        npm test
+  test.mjs                        npm test, and the unit tests alone with --unit
+  check.mjs                       npm run check and npm run check:quick
   data.mjs                        npm run seed and npm run empty
   test-plan.mjs                   how npm test shares out the machine, and where each worker's servers are
   test-servers.mjs                starts one backend and one Vite server for each Playwright worker
@@ -371,7 +373,8 @@ Versions were checked on 2026-10-31. All of them accept React 19.3, and Tailwind
 | Running both servers | concurrently |
 | Backend | FastAPI, Uvicorn, SQLAlchemy Core, Alembic, Pydantic |
 | Frontend tools | `typescript`, `@vitejs/plugin-react`, `@tailwindcss/vite` |
-| Test tools | Vitest, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`, `jsdom`, `pytest`, `httpx`, `@playwright/test` |
+| Test tools | Vitest, `@vitest/coverage-v8`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`, `jsdom`, `pytest`, `pytest-cov`, `httpx`, `@playwright/test` |
+| Checks | Prettier, ESLint 9 with `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y` and `eslint-config-prettier`, ruff, ty, gitleaks |
 
 Alembic is here because people will have real data in the database from day one, and later features will change the tables. Without migrations, the only way to pick up a new column would be a reset that wipes that data. Migrations run by themselves when the backend starts.
 
@@ -682,6 +685,9 @@ The figures in the mockups come from `docs/mockups/shared.js` and are examples. 
 |---|---|
 | `npm run dev` | Sets up if needed, starts the app, prints its address |
 | `npm test` | Sets up if needed, runs the type check and all tests, fails if any fail |
+| `npm run check` | Runs every check below, then `npm test`, and fails if any of them fails |
+| `npm run check:quick` | The same, without the end-to-end and speed tests |
+| `npm run format` | Fixes the formatting, with Prettier and ruff |
 | `npm run seed` | Resets to the sample data, after asking |
 | `npm run empty` | Empties the database, after asking |
 
@@ -715,7 +721,22 @@ There's no sign-in, so the app relies on being reachable only from this computer
 
 ## Testing
 
-`npm test` runs a TypeScript type check, because Vite doesn't check types, then all three layers, and uses a database of its own.
+`npm test` runs a TypeScript type check, because Vite doesn't check types, then all three layers, and uses a database of its own. The unit tests fail below 80% coverage, measured on lines, statements, functions and branches: Vitest measures `frontend/src`, and pytest measures `backend/accountable`.
+
+### Checks
+
+`npm run check` runs these side by side, then `npm test`. It runs them all, even after a failure, ends with a table of what passed, and fails if anything failed.
+
+- **Prettier** formats the code in `frontend/`, `e2e/` and `scripts/`, 120 characters wide. The docs are written by hand and left alone.
+- **ESLint** runs the recommended rules of ESLint and `typescript-eslint` on all of that code, and the React Hooks and accessibility (`jsx-a11y`) recommended rules on `frontend/src`, the only React code. Playwright's fixtures name their callback `use`, which the React Hooks rules would read as a hook. Warnings fail the check too.
+- **Complexity:** no function may have a cyclomatic complexity over 15, using ESLint's `complexity` rule and ruff's `C901`.
+- **ruff** formats and lints `backend/`, with its default rules plus `C901`, 120 characters wide.
+- **tsc** checks the frontend's types as part of `npm test`, and **ty** checks the backend's.
+- **gitleaks** scans the git history and every file in the repo for secrets, with its default rules. It skips only `.env`, which git ignores and which holds this computer's own secrets, and `.venv`, the installed Python packages. Its defaults already skip `node_modules`. gitleaks is a separate program, not an npm or Python package, so it's installed once per computer, and the check says how if it's missing.
+
+The rules aren't weakened to make code pass: no rule is turned off and no line is excused. A rule that doesn't suit the project is raised with the project owner first.
+
+ESLint's TypeScript parser can't yet read TypeScript 7, so the root `package.json` keeps TypeScript 6 for ESLint, and the type check uses the frontend's own TypeScript 7.
 
 **Backend (pytest)**, on a fresh temporary database each test:
 

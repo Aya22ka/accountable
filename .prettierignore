@@ -1,0 +1,12 @@
+# Prettier formats the code. The docs, the course and the contributions are written by hand.
+*.md
+course/
+community_contributions/
+docs/
+backend/
+data/
+.venv/
+test-results/
+playwright-report/
+package-lock.json
+uv.lock

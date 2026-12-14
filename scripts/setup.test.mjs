@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { LOCKFILE_MARGIN_MS, afterFailedInstall, commandFor, needsInstall, nodeProblem, uvProblem } from "./setup.mjs";
+import {
+  LOCKFILE_MARGIN_MS,
+  afterFailedInstall,
+  commandFor,
+  needsInstall,
+  nodeProblem,
+  stopTree,
+  uvProblem,
+} from "./setup.mjs";
 
 describe("nodeProblem", () => {
   it("accepts Node 24 and later", () => {
@@ -78,5 +86,28 @@ describe("commandFor", () => {
   it("runs commands directly elsewhere", () => {
     expect(commandFor("npm", ["install"], "darwin")).toEqual(["npm", ["install"]]);
     expect(commandFor("uv", ["sync"], "win32")).toEqual(["uv", ["sync"]]);
+  });
+});
+
+describe("stopTree", () => {
+  function fakeChild() {
+    const signals = [];
+    return { child: { pid: 42, kill: (signal) => signals.push(signal) }, signals };
+  }
+
+  it("ends the whole tree on Windows, where a signal would end only the one process", () => {
+    const { child, signals } = fakeChild();
+    const runs = [];
+    stopTree(child, "SIGINT", { platform: "win32", run: (...args) => runs.push(args) });
+    expect(runs).toEqual([["taskkill", ["/pid", "42", "/T", "/F"], { stdio: "ignore" }]]);
+    expect(signals).toEqual([]);
+  });
+
+  it("passes the signal on elsewhere, so the servers can stop cleanly", () => {
+    const { child, signals } = fakeChild();
+    const runs = [];
+    stopTree(child, "SIGINT", { platform: "darwin", run: (...args) => runs.push(args) });
+    expect(signals).toEqual(["SIGINT"]);
+    expect(runs).toEqual([]);
   });
 });

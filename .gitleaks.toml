@@ -1,0 +1,11 @@
+# gitleaks: the default rules, which already skip node_modules, plus two git-ignored exceptions.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env holds this machine's secrets, and never leaves it"
+paths = ['''^\.env$''']
+
+[[allowlists]]
+description = "The git-ignored .venv holds installed Python packages, as node_modules does for Node"
+paths = ['''^\.venv/''']

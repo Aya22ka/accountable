@@ -53,6 +53,16 @@ export function start(name, args, options = {}) {
   return spawn(command, commandArgs, { cwd: ROOT, stdio: "inherit", ...options });
 }
 
+// Windows has no signals, so kill() ends only the one process and its servers keep
+// running, holding their ports. taskkill /T ends the whole tree, as Ctrl+C in the window does.
+export function stopTree(child, signal = "SIGTERM", { platform = process.platform, run = spawnSync } = {}) {
+  if (platform === "win32" && child.pid !== undefined) {
+    run("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    return;
+  }
+  child.kill(signal);
+}
+
 export function runSync(name, args, options = {}) {
   const [command, commandArgs] = commandFor(name, args);
   return spawnSync(command, commandArgs, { cwd: ROOT, stdio: "inherit", ...options });

@@ -18,7 +18,9 @@ function send(port: number, target: string, headers: http.OutgoingHttpHeaders = 
     const request = http.request({ host: "127.0.0.1", port, path: target, method, headers }, (reply) => {
       const chunks: Buffer[] = [];
       reply.on("data", (chunk) => chunks.push(chunk));
-      reply.on("end", () => resolve({ status: reply.statusCode!, headers: reply.headers, body: Buffer.concat(chunks) }));
+      reply.on("end", () =>
+        resolve({ status: reply.statusCode!, headers: reply.headers, body: Buffer.concat(chunks) }),
+      );
     });
     request.on("error", reject);
     request.end();
@@ -63,13 +65,33 @@ for (const origin of OTHER_ORIGINS) {
   });
 }
 
-test("in a real browser, a page from another local address can't reach anything", async ({ page, request, baseURL, expectConsoleError }) => {
+/** Another app on this computer, on a port of its own. */
+async function serveOtherApp() {
+  const server = http.createServer((_request, reply) => {
+    reply.writeHead(200, { "content-type": "text/html" });
+    reply.end("<h1>Another app</h1>");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    port: (server.address() as net.AddressInfo).port,
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
+
+test("in a real browser, a page from another local address can't reach anything", async ({
+  page,
+  request,
+  baseURL,
+  expectConsoleError,
+}) => {
   expectConsoleError(/CORS policy|Failed to load resource/);
   const { contact } = await addLinkedDeal(request, "Guarded");
   const before = (await (await request.get("/api/organizations")).json()).length;
 
-  await page.route("http://localhost:3999/", (route) => route.fulfill({ contentType: "text/html", body: "<h1>Another app</h1>" }));
-  await page.goto("http://localhost:3999/");
+  // A real server, because page.route would turn on Playwright's interception, which
+  // answers the browser's CORS checks itself in some Chrome versions.
+  const otherApp = await serveOtherApp();
+  await page.goto(`http://localhost:${otherApp.port}/`);
 
   const outcomes = await page.evaluate(
     async ({ base, contactId, repoFile }) => {
@@ -92,12 +114,23 @@ test("in a real browser, a page from another local address can't reach anything"
         file: await attempt(`${base}/@fs${repoFile}`),
         // The kinds a page can send with no permission asked first. It can't read the
         // reply, so what matters is that nothing was saved.
-        blindText: await attempt(`${base}/api/organizations`, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body: planted }),
-        blindForm: await attempt(`${base}/api/organizations`, { method: "POST", mode: "no-cors", body: new URLSearchParams({ name: "Planted" }) }),
+        blindText: await attempt(`${base}/api/organizations`, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "content-type": "text/plain" },
+          body: planted,
+        }),
+        blindForm: await attempt(`${base}/api/organizations`, {
+          method: "POST",
+          mode: "no-cors",
+          body: new URLSearchParams({ name: "Planted" }),
+        }),
       };
     },
     { base: baseURL!, contactId: contact.id, repoFile: path.join(ROOT, "package.json") },
   );
+
+  await otherApp.close();
 
   expect(outcomes).toMatchObject({ read: "blocked", remove: "blocked", add: "blocked", file: "blocked" });
   expect((await request.get(`/api/contacts/${contact.id}`)).status()).toBe(200);
@@ -125,12 +158,23 @@ const OUTSIDE_FRONTEND = [
   ["uv.lock", "requires-python"],
   ["backend/accountable/db.py", "SQLITE_DBCONFIG_ENABLE_FKEY"],
   ["AGENTS.md", "Pytest and Playwright refuse"],
-  ["docs/spec.md", "Spec: the Accountable MVP"],
+  ["docs/spec.md", "Spec: Accountable"],
   ["e2e/security.spec.ts", "A word from each file"],
 ] as const;
 
 // Ways around Vite's file rules that have worked in the past.
-const SUFFIXES = ["", "?raw", "?url", "?inline", "?import", "?import&raw", "?raw??", "?import&raw??", "?.svg?.wasm?init", "#"];
+const SUFFIXES = [
+  "",
+  "?raw",
+  "?url",
+  "?inline",
+  "?import",
+  "?import&raw",
+  "?raw??",
+  "?import&raw??",
+  "?.svg?.wasm?init",
+  "#",
+];
 
 test("files outside the frontend aren't served, however the address is written", async () => {
   for (const [file, word] of OUTSIDE_FRONTEND) {
@@ -155,7 +199,12 @@ test("files outside the frontend aren't served, however the address is written",
 });
 
 test("a database file is never served, here or in the real data folder", async () => {
-  const databases = [`/@fs${stack.database}`, `/@fs${path.join(ROOT, "data", "accountable.db")}`, "/data/accountable.db", "/../data/accountable.db"];
+  const databases = [
+    `/@fs${stack.database}`,
+    `/@fs${path.join(ROOT, "data", "accountable.db")}`,
+    "/data/accountable.db",
+    "/../data/accountable.db",
+  ];
   for (const target of databases) {
     for (const suffix of SUFFIXES) {
       const reply = await send(stack.webPort, `${target}${suffix}`);

@@ -1,4 +1,4 @@
-import { expect, test as base } from "@playwright/test";
+import { type Page, expect, test as base } from "@playwright/test";
 
 import { stack } from "./helpers";
 
@@ -12,19 +12,29 @@ type Fixtures = {
 
 type WatchState = { allowed: RegExp[]; problems: string[] };
 
-export const test = base.extend<Fixtures & { watchState: WatchState }>({
+// Each test gets its own page, so the page keys that test's state.
+const watchStates = new WeakMap<Page, WatchState>();
+
+function watchStateOf(page: Page): WatchState {
+  let state = watchStates.get(page);
+  if (!state) {
+    state = { allowed: [], problems: [] };
+    watchStates.set(page, state);
+  }
+  return state;
+}
+
+export const test = base.extend<Fixtures>({
   baseURL: `http://127.0.0.1:${stack.webPort}`,
 
-  watchState: async ({}, use) => {
-    await use({ allowed: [], problems: [] });
-  },
-
-  expectConsoleError: async ({ watchState }, use) => {
+  expectConsoleError: async ({ page }, use) => {
+    const watchState = watchStateOf(page);
     await use((pattern) => watchState.allowed.push(pattern));
   },
 
   appChecks: [
-    async ({ page, watchState }, use) => {
+    async ({ page }, use) => {
+      const watchState = watchStateOf(page);
       const isAllowed = (text: string) => watchState.allowed.some((pattern) => pattern.test(text));
 
       page.on("console", (message) => {

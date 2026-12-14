@@ -1,0 +1,36 @@
+# Plan: quality checks
+
+The intent is in `intent.md`. `docs/spec.md` describes the checks under Testing, Checks, and the Commands table.
+
+## Files that change
+
+| File | Change |
+|---|---|
+| `package.json`, `package-lock.json` | `check`, `check:quick` and `format` scripts. ESLint 9 and its plugins, Prettier, and TypeScript 6 for ESLint's parser |
+| `frontend/package.json` | `@vitest/coverage-v8` |
+| `pyproject.toml`, `uv.lock` | ruff, ty and pytest-cov, with their settings and the 80% coverage floor |
+| `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.gitleaks.toml` | New: each tool's settings |
+| `frontend/vite.config.ts` | Coverage settings and the 80% floor |
+| `scripts/check.mjs` | New: runs the checks side by side, then `npm test`, and ends with a table |
+| `scripts/test.mjs` | Coverage on both unit test runs, the frontend's own `tsc`, and `--unit` for `check:quick` |
+| `AGENTS.md`, `docs/TECH_STACK.md`, `docs/spec.md`, `docs/STATUS.md` | Describe the checks |
+| Code across `frontend/`, `e2e/`, `scripts/` and `backend/` | Formatted, and fixed for what the checks find |
+| New unit tests in `frontend/src` | Bring the frontend's coverage from about 56% to at least 80% |
+
+## Order
+
+1. Install the tools and write their settings.
+2. Apply the formatters, which change only layout.
+3. Fix the ESLint, ruff and ty findings by changing the code, never the rules. Refactor functions over the complexity limit into short functions with one purpose.
+4. Add frontend unit tests for the pages, the board, the charts and the shell, testing what the user sees and does.
+5. Fix the tests that fail on Windows.
+6. Run `npm run check` until it passes.
+
+## Decisions
+
+- **Scope of the frontend checks:** Prettier and ESLint also cover `e2e/` and `scripts/`, the project's other TypeScript and JavaScript. The React Hooks and accessibility rules cover only `frontend/src`, because Playwright's fixtures call their callback `use`, which those rules take for a React hook.
+- **TypeScript 6 at the root:** `typescript-eslint` can't read TypeScript 7, which has no JavaScript API yet. The type check keeps using the frontend's TypeScript 7.
+- **Line width:** 120 characters for both Prettier and ruff, close to how the code was already written, so the formatting diff stays small.
+- **Line endings:** Prettier keeps each file's existing line endings, because git on Windows checks files out with CRLF.
+- **gitleaks** scans both the git history and the files on disk. It skips `.env` and the installed Python packages in `.venv`. It's installed on the computer, because it isn't an npm or Python package.
+- **Coverage:** 80% on lines, statements, functions and branches, for `frontend/src` and `backend/accountable`. The end-to-end tests aren't counted.

@@ -3,8 +3,10 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, Connection, Select, func, literal, or_, select, union_all
+from sqlalchemy import ColumnElement, CompoundSelect, Connection, func, literal, or_, select, union_all
 
+from accountable import db
+from accountable.crm import schemas
 from accountable.crm.rules import STAGE_NAMES
 from accountable.crm.tables import activities, contacts, deals, stage_changes
 
@@ -17,7 +19,7 @@ activities_with_names = activities.outerjoin(contacts, activities.c.contact_id =
 )
 
 
-def _merged(activity_scope: ColumnElement[bool], change_scope: ColumnElement[bool]) -> Select:
+def _merged(activity_scope: ColumnElement[bool], change_scope: ColumnElement[bool]) -> CompoundSelect:
     from_activities = (
         select(
             literal("activity").label("kind"),
@@ -89,9 +91,9 @@ def _as_date(value: Any) -> Any:
     return value[:10] if isinstance(value, str) else value
 
 
-def _page(conn: Connection, merged: Select, limit: int, offset: int) -> dict[str, Any]:
+def _page(conn: Connection, merged: CompoundSelect, limit: int, offset: int) -> schemas.Timeline:
     everything = merged.subquery()
-    total = conn.scalar(select(func.count()).select_from(everything))
+    total = db.count_rows(conn, everything)
     # The kind and id keep the order stable when entries share a time, so a page
     # never repeats or skips one.
     rows = conn.execute(
@@ -100,15 +102,15 @@ def _page(conn: Connection, merged: Select, limit: int, offset: int) -> dict[str
         .limit(limit)
         .offset(offset)
     ).all()
-    return {"entries": [_entry(row) for row in rows], "total": total}
+    return schemas.Timeline.model_validate({"entries": [_entry(row) for row in rows], "total": total})
 
 
-def for_deal(conn: Connection, deal_id: int, limit: int, offset: int) -> dict[str, Any]:
+def for_deal(conn: Connection, deal_id: int, limit: int, offset: int) -> schemas.Timeline:
     merged = _merged(activities.c.deal_id == deal_id, stage_changes.c.deal_id == deal_id)
     return _page(conn, merged, limit, offset)
 
 
-def for_contact(conn: Connection, contact_id: int, limit: int, offset: int) -> dict[str, Any]:
+def for_contact(conn: Connection, contact_id: int, limit: int, offset: int) -> schemas.Timeline:
     their_deals = select(deals.c.id).where(deals.c.main_contact_id == contact_id)
     merged = _merged(
         or_(activities.c.contact_id == contact_id, activities.c.deal_id.in_(their_deals)),
@@ -117,7 +119,7 @@ def for_contact(conn: Connection, contact_id: int, limit: int, offset: int) -> d
     return _page(conn, merged, limit, offset)
 
 
-def for_organization(conn: Connection, organization_id: int, limit: int, offset: int) -> dict[str, Any]:
+def for_organization(conn: Connection, organization_id: int, limit: int, offset: int) -> schemas.Timeline:
     its_contacts = select(contacts.c.id).where(contacts.c.organization_id == organization_id)
     its_deals = select(deals.c.id).where(
         or_(deals.c.organization_id == organization_id, deals.c.main_contact_id.in_(its_contacts))
@@ -129,9 +131,9 @@ def for_organization(conn: Connection, organization_id: int, limit: int, offset:
     return _page(conn, merged, limit, offset)
 
 
-def recent(conn: Connection, now: datetime, limit: int) -> list[dict[str, Any]]:
+def recent(conn: Connection, now: datetime, limit: int) -> list[schemas.TimelineEntry]:
     merged = _merged(activities.c.occurred_at <= now, stage_changes.c.changed_at <= now)
-    return _page(conn, merged, limit, 0)["entries"]
+    return _page(conn, merged, limit, 0).entries
 
 
 def _newest(*groups: dict[int, datetime]) -> dict[int, datetime]:
@@ -190,5 +192,3 @@ def last_by_organization(conn: Connection) -> dict[int, datetime]:
     for deal_id, organization_id in conn.execute(select(deals.c.id, deals.c.organization_id)):
         note(organization_id, deal_last.get(deal_id))
     return newest
-
-

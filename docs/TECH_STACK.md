@@ -13,6 +13,8 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 
 - `npm run dev` fetches whatever is missing on the first run, then starts the backend and the frontend together and prints the app's address
 - `npm test` runs all the tests and fails if any test fails
+- `npm run check` runs Prettier, ESLint, ruff, ty and gitleaks, then `npm test`, and fails if any of them fails. `npm run check:quick` skips the end-to-end tests
+- `npm run format` fixes the formatting
 - `npm run seed` resets the database to the sample data, after asking
 - `npm run empty` empties the database, after asking
 
@@ -25,3 +27,5 @@ Testing will cover:
 3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
 
 The tests use a database of their own, so running them never changes your data.
+
+Code quality is checked with Prettier and ESLint (recommended TypeScript, React Hooks and accessibility rules) for the frontend, ruff for the backend, a maximum cyclomatic complexity of 15 per function, `tsc` and ty for types, gitleaks for secrets, and unit test coverage of at least 80%. gitleaks is installed on the computer rather than through npm or uv.

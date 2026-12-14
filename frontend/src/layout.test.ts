@@ -17,7 +17,7 @@ function code(folder: string) {
   return filesIn(path.join(SOURCE, folder)).filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file));
 }
 
-describe("the plan's layout rules", () => {
+describe("the spec's layout rules", () => {
   it.each(["components", "lib"])("%s holds only what any area could use", (folder) => {
     for (const file of code(folder)) {
       expect(readFileSync(file, "utf8"), file).not.toMatch(/from "[^"]*\/crm\//);
@@ -30,7 +30,7 @@ describe("talking to the backend", () => {
     const callers = filesIn(SOURCE)
       .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file) && !file.endsWith("test-utils.tsx"))
       .filter((file) => /\bfetch\(/.test(readFileSync(file, "utf8")))
-      .map((file) => path.relative(SOURCE, file));
+      .map((file) => path.relative(SOURCE, file).split(path.sep).join("/"));
     expect(callers).toEqual(["lib/api.ts"]);
   });
 });

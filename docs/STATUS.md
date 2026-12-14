@@ -1,5 +1,33 @@
 The MVP is built and its automated tests pass. `docs/spec.md` describes the whole product as it stands today, and `docs/TECH_STACK.md` has the stack. The MVP's intent and the build plan that was followed are in `docs/changes/mvp/`. Stage 6 is complete.
 
+## Quality checks
+
+`npm run check` runs Prettier, ESLint, ruff, ty and gitleaks side by side, then `npm test`, and fails if any of them fails. `npm run check:quick` skips the end-to-end and speed tests, and `npm run format` fixes the formatting. The unit tests now fail below 80% coverage. `docs/spec.md` describes the checks under Testing, and the change's intent and plan are in `docs/changes/quality-checks/`.
+
+What the checks found was fixed in the code, with no rule turned off and no line excused:
+
+- **Formatting:** Prettier and ruff reformatted the code, at 120 characters.
+- **ESLint:** 18 findings.
+  - Five functions were over the complexity limit of 15: the deal, contact and organization forms, the table and the fetch client. They're split into short functions.
+  - The board read refs while drawing. Its press handlers now sit on the cards, through one unchanging value, so no card redraws while dragging.
+  - The search box no longer sets state in an effect. It keeps its own text, and an effect writes the address into it only when something else changed the address. A version that worked this out while drawing lost typing at full speed, because React Router can draw an older address for a moment.
+  - The deal picker's combobox now names its popup.
+  - The forms use `useWatch` in place of `watch`.
+- **ruff and ty:** 84 findings in the backend.
+  - The routes take their clock through `Annotated` dependencies.
+  - Inserts and counts go through two typed helpers in `db.py`.
+  - The routes return the models they declare.
+- **Coverage:** the frontend's unit test coverage went from about 56% to about 98%, with new tests for the pages, the board, the charts, the shell and the dialogs. The backend's was already about 99%.
+
+The work also fixed these existing problems:
+
+- **The pipeline board:** after a card was moved to another column with the arrow keys, the gap showing where it would land stayed in the old column until the next key. Fixed, with a test.
+- **On Windows, stopping the app left its servers running.** Windows has no signals, so stopping `npm run dev` from a script, or the end-to-end tests stopping their copy of the app, ended only the one process. The backend and Vite kept running and held their ports, so every later run failed with "Port 5300 is in use". `scripts/setup.mjs` now has `stopTree`, which ends the whole tree on Windows. Pressing Ctrl+C in a window already worked.
+- **Two unit tests expected `/` in paths**, so they failed on Windows.
+- **The end-to-end data helper ran `npm` directly**, which Windows can't do, so `npm run seed` and `npm run empty` were never really tested there.
+- **The security test's other app was served through `page.route`.** That turns on Playwright's interception, which in some Chrome versions answers the browser's CORS checks itself, so the test failed for a reason outside the app. It now uses a real local server.
+- **The check that Vite never serves `docs/spec.md`** now uses the spec's current title, so it tests something again.
+
 ## Docs reorganized for future changes
 
 Each change now has its own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. The MVP's are in `docs/changes/mvp/`. `docs/spec.md` describes the whole product and is the authority on it. It now carries the problem statement, who uses Accountable, what isn't in it yet, the stages' usual probabilities and the layout rules, which used to live only in the intent and the plan. `AGENTS.md` says to read the spec first and only the current change's folder, and `docs/REVIEW.md` flags code the spec doesn't describe. No code changed. Two test names still mention "the plan": the `describe` in `frontend/src/layout.test.ts` and a comment in `e2e/stress.spec.ts`.

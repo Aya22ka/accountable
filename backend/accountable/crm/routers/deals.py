@@ -1,11 +1,12 @@
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import delete, func, select, update
+from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy import delete, select, update
 
 from accountable import db
 from accountable.crm import rules, schemas, timeline
+from accountable.crm.routers.clock import Now, Today
 from accountable.crm.tables import activities, contacts, deals, organizations, stage_changes
 
 router = APIRouter(prefix="/deals")
@@ -19,8 +20,10 @@ _with_names = select(
 FUTURE_CLOSE = "A won or lost deal can't have a close date in the future"
 
 
-def _reply(row: Any) -> dict[str, Any]:
-    return {**row._mapping, "expected_revenue": rules.expected_revenue(row.value, row.probability)}
+def _reply(row: Any) -> schemas.Deal:
+    return schemas.Deal.model_validate(
+        {**row._mapping, "expected_revenue": rules.expected_revenue(row.value, row.probability)}
+    )
 
 
 def _get(conn, deal_id: int):
@@ -61,8 +64,8 @@ def list_deals() -> list[schemas.Deal]:
 @router.post("", status_code=201)
 def add_deal(
     body: schemas.DealCreate,
-    today: date = Depends(db.local_today),
-    now: datetime = Depends(db.utc_now),
+    today: Today,
+    now: Now,
 ) -> schemas.Deal:
     values = body.model_dump()
     if values["close_date"] is None and values["stage"] in rules.OPEN_STAGES:
@@ -83,8 +86,8 @@ def get_deal(deal_id: schemas.PathId) -> schemas.Deal:
 def edit_deal(
     deal_id: schemas.PathId,
     body: schemas.DealUpdate,
-    today: date = Depends(db.local_today),
-    now: datetime = Depends(db.utc_now),
+    today: Today,
+    now: Now,
 ) -> schemas.Deal:
     fields = body.model_dump(exclude_unset=True)
     with db.writing() as conn:
@@ -111,8 +114,8 @@ def edit_deal(
 def move_deal(
     deal_id: schemas.PathId,
     body: schemas.DealMove,
-    today: date = Depends(db.local_today),
-    now: datetime = Depends(db.utc_now),
+    today: Today,
+    now: Now,
 ) -> schemas.MoveResult:
     with db.writing() as conn:
         _get(conn, deal_id)
@@ -120,10 +123,10 @@ def move_deal(
         # A card dropped on itself stays put, unless it's changed column and isn't there yet.
         if result.changed or body.before_deal_id != deal_id:
             rules.place_deal(conn, deal_id, body.stage, body.before_deal_id)
-        return {
-            "deal": _reply(_get(conn, deal_id)),
-            "changes": {"close_date": result.close_date, "new_customer": result.new_customer},
-        }
+        return schemas.MoveResult(
+            deal=_reply(_get(conn, deal_id)),
+            changes=schemas.MoveChanges(close_date=result.close_date, new_customer=result.new_customer),
+        )
 
 
 @router.delete("/{deal_id}", status_code=204)
@@ -137,16 +140,12 @@ def delete_deal(deal_id: schemas.PathId) -> None:
 def deal_impact(deal_id: schemas.PathId) -> schemas.DealImpact:
     with db.reading() as conn:
         row = _get(conn, deal_id)
-        return {
-            "activities": conn.scalar(
-                select(func.count()).select_from(activities).where(activities.c.deal_id == deal_id)
-            ),
-            "stage_changes": conn.scalar(
-                select(func.count()).select_from(stage_changes).where(stage_changes.c.deal_id == deal_id)
-            ),
-            "won": row.stage == "won",
-            "value": row.value,
-        }
+        return schemas.DealImpact(
+            activities=db.count_rows(conn, activities, activities.c.deal_id == deal_id),
+            stage_changes=db.count_rows(conn, stage_changes, stage_changes.c.deal_id == deal_id),
+            won=row.stage == "won",
+            value=row.value,
+        )
 
 
 @router.get("/{deal_id}/timeline")

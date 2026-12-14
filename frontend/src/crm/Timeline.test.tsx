@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { mockApi, renderApp, user } from "../test-utils";
+import { META, mockApi, renderApp, user } from "../test-utils";
 import type { Timeline as TimelineReply, TimelineEntry } from "./queries";
 import { Timeline } from "./Timeline";
 
@@ -139,11 +139,15 @@ describe("the timeline", () => {
     expect(Math.max(...limits)).toBe(50);
   });
 
+  // Eleven pages of role queries over hundreds of entries take a few seconds, more under coverage.
   it("can be read to the end however long it is", async () => {
     const total = 525;
     const routes: Record<string, TimelineReply> = {};
     for (let offset = 0; offset < total; offset += 50) {
-      routes[`GET /deals/7/timeline?limit=50&offset=${offset}`] = reply(entriesFrom(offset + 1, Math.min(50, total - offset)), total);
+      routes[`GET /deals/7/timeline?limit=50&offset=${offset}`] = reply(
+        entriesFrom(offset + 1, Math.min(50, total - offset)),
+        total,
+      );
     }
     show(routes);
     await entryNamed("Activity 50");
@@ -153,7 +157,7 @@ describe("the timeline", () => {
       await waitFor(() => expect(screen.getAllByTestId("timeline-entry").length).toBeGreaterThan(before));
     }
     expect(screen.getAllByTestId("timeline-entry")).toHaveLength(total);
-  });
+  }, 20_000);
 
   it("keeps what's showing if Show more fails, and can try again", async () => {
     let broken = true;
@@ -192,7 +196,8 @@ describe("the timeline", () => {
   it("keeps what's showing if a later read fails, says so, and can try again", async () => {
     let broken = false;
     mockApi({
-      [FIRST_PAGE]: () => (broken ? { status: 500, body: { detail: "Something went wrong." } } : { body: reply([activity(1)]) }),
+      [FIRST_PAGE]: () =>
+        broken ? { status: 500, body: { detail: "Something went wrong." } } : { body: reply([activity(1)]) },
     });
     const { client } = renderApp(<Timeline kind="deals" id={7} logTo={{ deal_id: 7 }} empty="Nothing logged yet." />);
     await screen.findByText("Activity 1");
@@ -333,5 +338,43 @@ describe("a timeline left open past midnight", () => {
     });
 
     expect(await screen.findByText("Overdue")).toBeTruthy();
+  });
+});
+
+describe("the timeline's dialogs", () => {
+  it("opens Log activity and closes it again", async () => {
+    show({ "GET /meta": META, [FIRST_PAGE]: reply([activity(1)]) });
+    await entryNamed("Activity 1");
+    await user().click(screen.getByRole("button", { name: "Log activity" }));
+    const dialog = await screen.findByRole("dialog", { name: "Log activity" });
+    await user().click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("has no Log activity on an organization's timeline", async () => {
+    mockApi({ "GET /organizations/2/timeline?limit=50&offset=0": reply([activity(1)]) });
+    renderApp(<Timeline kind="organizations" id={2} empty="Nothing logged yet." />);
+    await entryNamed("Activity 1");
+    expect(screen.queryByRole("button", { name: "Log activity" })).toBeNull();
+  });
+
+  it("opens an activity to edit, filled in, and closes it again", async () => {
+    show({ "GET /meta": META, [FIRST_PAGE]: reply([activity(1, { description: "Called about the renewal" })]) });
+    await entryNamed("Called about the renewal");
+    await user().click(screen.getByRole("button", { name: "Edit Called about the renewal" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit activity" });
+    expect(within(dialog).getByDisplayValue("Called about the renewal")).toBeTruthy();
+    await user().click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("closes the delete dialog on Cancel, keeping the activity", async () => {
+    show({ [FIRST_PAGE]: reply([activity(1)]) });
+    await entryNamed("Activity 1");
+    await user().click(screen.getByRole("button", { name: "Delete Activity 1" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user().click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(screen.getByText("Activity 1")).toBeTruthy();
   });
 });

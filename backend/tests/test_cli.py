@@ -1,7 +1,7 @@
 import io
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from accountable import cli, db
 from accountable.crm.tables import activities, contacts, deals, organizations, stage_changes
@@ -10,7 +10,7 @@ from accountable.crm.tables import activities, contacts, deals, organizations, s
 def counts() -> dict[str, int]:
     with db.reading() as conn:
         return {
-            table.name: conn.scalar(select(func.count()).select_from(table))
+            table.name: db.count_rows(conn, table)
             for table in (organizations, contacts, deals, activities, stage_changes)
         }
 

@@ -21,10 +21,14 @@ Read `docs/spec.md` first. It describes the whole product as it stands today, an
 
 Update `docs/STATUS.md` when you finish a piece of work
 
-## Testing
+## Checks and testing
 
-Run `npm test` from the project root before calling any work finished, and fix failures until it passes.
+Run `npm run check` from the project root before calling any work finished, and fix what it finds until it passes. It runs Prettier, ESLint, ruff, ty and gitleaks, then `npm test`, and fails if any of them fails. Fix the code, never the rules: don't turn a rule off, add an `eslint-disable`, `noqa` or `type: ignore`, or lower a threshold. If a rule doesn't suit the project, ask the project owner first.
 
-It runs the type check, the backend unit tests (pytest), the frontend unit tests (Vitest) and the end-to-end tests (Playwright), ends with a summary, and exits with an error if any of them failed. It takes about two minutes on 10 cores, and uses its own temporary databases. It picks the number of end-to-end workers from the machine's cores and memory. `ACCOUNTABLE_TEST_WORKERS=2 npm test` sets it by hand.
+- `npm run check:quick` runs the same checks without the end-to-end tests, for quick feedback while working. It doesn't replace `npm run check`.
+- `npm run format` fixes the formatting.
+- gitleaks must be installed on the computer: `winget install Gitleaks.Gitleaks` on Windows, `brew install gitleaks` on a Mac.
+
+`npm test` is part of `npm run check`. It runs the type check, the backend unit tests (pytest) and the frontend unit tests (Vitest), both of which fail below 80% coverage, then the end-to-end tests (Playwright), ends with a summary, and exits with an error if any of them failed. It takes about two minutes on 10 cores, and uses its own temporary databases. It picks the number of end-to-end workers from the machine's cores and memory. `ACCOUNTABLE_TEST_WORKERS=2 npm test` sets it by hand.
 
 Pytest and Playwright refuse to start on their own, because `npm test` is what sets up those databases.
