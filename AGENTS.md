@@ -18,6 +18,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today, an
 - The current change is the one named by the current git branch. Read only its folder in `docs/changes/`. If the branch has no folder, as on `main`, read none.
 - The other folders in `docs/changes/` are a record of past changes. Don't read them, and don't take them as a description of the product: `docs/spec.md` is that.
 - When a change alters the product, update `docs/spec.md` in the same change, so it describes the product as it will be once the change is merged.
+- At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
 
 Update `docs/STATUS.md` when you finish a piece of work
 

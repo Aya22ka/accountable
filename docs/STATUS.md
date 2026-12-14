@@ -2,6 +2,10 @@ The MVP is built and its automated tests pass. `docs/spec.md` describes the whol
 
 ## Quality checks
 
+### Improving the harness
+
+`docs/IMPROVE.md` is a short routine for Deploy, after the review fixes and before the merge. It looks back at what went wrong on the change, turns a mistake that happened twice into a rule or a check, removes what's out of date, and improves itself. `AGENTS.md` points to it.
+
 ### CI
 
 Every push, to any branch, runs `.github/workflows/ci.yml` on GitHub: gitleaks first, then `npm run check` with the runner's Google Chrome. A failed run uploads Playwright's HTML report, which the end-to-end tests now write to `playwright-report/`. It needs no secrets.
