@@ -29,7 +29,11 @@ On the `dark-mode` branch, built to `docs/changes/dark-mode/plan.md`. The intent
   - The theme spec compared the whole `outline` shorthand, which Chrome 159 writes in a different order. It now checks the style, width and color one at a time.
   - "a deal dragged back from Won" read the server before the move was saved, and failed once under load. The board shows a move before the server replies, and `waitForLoadState("networkidle")` returns at once when the page was already idle. It now waits for the Won message, then polls the server for the saved stage. It passed 20 times in a row under load.
 
-Still to do: the project owner's own walk through both modes.
+Still open:
+
+- **A flaky end-to-end test:** "editing an activity says so" (`e2e/failures.spec.ts:417`) failed once in `npm run check` during the review fixes, then passed in the next two full runs. Its error wasn't kept, because the next run replaced `playwright-report/`.
+- **A one-off gitleaks failure:** in the run after that one, "gitleaks, files" failed, and passed when run on its own straight afterwards. A likely cause, not confirmed, is the failed run's report in `playwright-report/`: it's git-ignored, but `gitleaks dir` scans it anyway.
+- **The project owner's own walk through both modes.**
 
 ## Quality checks
 
@@ -82,11 +86,7 @@ The work also fixed these existing problems:
 
 ## Docs reorganized for future changes
 
-Each change now has its own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. The MVP's are in `docs/changes/mvp/`. `docs/spec.md` describes the whole product and is the authority on it. It now carries the problem statement, who uses Accountable, what isn't in it yet, the stages' usual probabilities and the layout rules, which used to live only in the intent and the plan. `AGENTS.md` says to read the spec first and only the current change's folder, and `docs/REVIEW.md` flags code the spec doesn't describe. No code changed. Two test names still mention "the plan": the `describe` in `frontend/src/layout.test.ts` and a comment in `e2e/stress.spec.ts`.
-
-`npm test` was run on Windows 11 for this change. 9 of 1,363 tests failed: `scripts/test-plan.test.mjs`, one test in `frontend/src/layout.test.ts`, and end-to-end tests that start and stop the app, check the installed Chrome, or open a page from another local address. The same tests fail without the change, plus a tenth that fails only sometimes ("a taken port stops the start"). These are the first Windows results (see "Not yet proven" below). They're still open.
-
-`e2e/security.spec.ts` uses the spec's old title, "Spec: the Accountable MVP", to check that Vite never serves `docs/spec.md`. With the new title that check still passes, but it no longer tests anything. Its marker needs to become "Spec: Accountable", which is a code change, so it's still open.
+Each change now has its own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. The MVP's are in `docs/changes/mvp/`. `docs/spec.md` describes the whole product and is the authority on it. It now carries the problem statement, who uses Accountable, what isn't in it yet, the stages' usual probabilities and the layout rules, which used to live only in the intent and the plan. `AGENTS.md` says to read the spec first and only the current change's folder, and `docs/REVIEW.md` flags code the spec doesn't describe. No code changed. A comment in `e2e/stress.spec.ts` still mentions "the plan".
 
 ## Build progress
 
@@ -174,7 +174,7 @@ A third review of the `mvp` branch against `main` using `docs/REVIEW.md` found t
 ### Important
 
 1. **"Today" froze in an open tab.** The top bar's date and the Late and Overdue chips read the clock once while drawing. A tab left open overnight kept yesterday's date until a full reload, and a deal due yesterday didn't show as late on the Pipeline. Reproduced in Chrome by moving the clock past midnight. (T8, P6) Fixed: `lib/useToday.ts` checks the clock every minute and whenever the window is used again, because timers stop while a laptop sleeps. The dashboard reads its figures again when the day changes, because the backend works them out for one day. The 16 new tests were also run against the code before the fix, and all but the one guarding against needless reads fail there.
-2. **The fixes from the first two reviews aren't committed.** `frontend/vite.config.ts` at the last commit has neither `cors: false` nor `fs.allow`, and the `0002` migration isn't tracked, so merging the branch as committed would bring those problems back. Still open: the plan leaves commits to the project owner, and this has to happen before the merge.
+2. **The fixes from the first two reviews weren't committed.** `frontend/vite.config.ts` had neither `cors: false` nor `fs.allow`, and the `0002` migration wasn't tracked. Fixed: both are on `main`.
 
 ### Nits
 
@@ -233,7 +233,7 @@ Everything lives in one file, `data/accountable.db`. Copy that file somewhere sa
 
 ### Not yet proven
 
-Accountable has only been run on a Mac. It's built to work the same on Windows and Linux, but nobody has tried it there yet. Safari and Firefox may work, but only Chrome is checked.
+`npm run check` runs on Linux in CI on every push, and passed in full on Windows 11 for the dark mode change. Safari and Firefox may work, but only Chrome is checked.
 
 ## Running the tests
 

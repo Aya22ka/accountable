@@ -20,7 +20,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today, an
 - When a change alters the product, update `docs/spec.md` in the same change, so it describes the product as it will be once the change is merged.
 - At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
 
-Update `docs/STATUS.md` when you finish a piece of work
+Update `docs/STATUS.md` when you finish a piece of work. Write it as it will read once the change is merged: never say that something isn't committed yet, because the commits are the project owner's. When you fix something it lists as open, take it off the list.
 
 ## Checks and testing
 
@@ -34,5 +34,7 @@ Run `npm run check` from the project root before calling any work finished, and 
 - In Claude Code, a hook runs `npm run check:quick` when you finish a turn and sends you any failure to fix, and another blocks any change to `.env`, which holds this computer's secrets.
 
 `npm test` is part of `npm run check`. It runs the type check, the backend unit tests (pytest) and the frontend unit tests (Vitest), both of which fail below 80% coverage, then the end-to-end tests (Playwright), ends with a summary, and exits with an error if any of them failed. It takes about two minutes on 10 cores, and uses its own temporary databases. It picks the number of end-to-end workers from the machine's cores and memory. `ACCOUNTABLE_TEST_WORKERS=2 npm test` sets it by hand.
+
+A test that fails and then passes on a rerun is flaky, and isn't done with. If the change touches it, find and fix the race. If not, record it in `docs/STATUS.md` with the test's name and its error. Read the error before running again: the next run replaces `playwright-report/`.
 
 Pytest and Playwright refuse to start on their own, because `npm test` is what sets up those databases.

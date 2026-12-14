@@ -10,6 +10,7 @@ Make a separate pass over every change for each of these:
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
 - **Matches spec.md and plan.md:** the change does what `docs/spec.md` and its own `docs/changes/<branch name>/plan.md` say, with nothing missing and nothing extra.
 - **Follows STANDARDS.md:** the change's code and tests follow `docs/STANDARDS.md`.
+- **Tests check what they claim:** each new or changed test asserts what its name, `docs/spec.md` and `docs/STATUS.md` say it checks, and would fail if that broke.
 - **Described by spec.md:** flag any code that `docs/spec.md` doesn't describe, so the spec stays a full description of the product.
 
 ## Important
