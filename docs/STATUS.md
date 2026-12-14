@@ -2,6 +2,10 @@ The MVP is built and its automated tests pass. `docs/spec.md` describes the whol
 
 ## Quality checks
 
+### CI
+
+Every push, to any branch, runs `.github/workflows/ci.yml` on GitHub: gitleaks first, then `npm run check` with the runner's Google Chrome. A failed run uploads Playwright's HTML report, which the end-to-end tests now write to `playwright-report/`. It needs no secrets.
+
 ### Hooks
 
 - **Git pre-commit**, with lefthook: formats the staged files and stages the result, then runs ESLint, ruff, `tsc`, ty and gitleaks side by side, in about two seconds. It skips the tests. `npm install` sets it up.
@@ -33,6 +37,7 @@ The work also fixed these existing problems:
 
 - **The pipeline board:** after a card was moved to another column with the arrow keys, the gap showing where it would land stayed in the old column until the next key. Fixed, with a test.
 - **On Windows, stopping the app left its servers running.** Windows has no signals, so stopping `npm run dev` from a script, or the end-to-end tests stopping their copy of the app, ended only the one process. The backend and Vite kept running and held their ports, so every later run failed with "Port 5300 is in use". `scripts/setup.mjs` now has `stopTree`, which ends the whole tree on Windows. Pressing Ctrl+C in a window already worked.
+- **Removing the copy app's temporary folder could fail on Windows** with EPERM, because a server that was just stopped can hold its files for a moment. The removal now retries for up to a few seconds.
 - **Two unit tests expected `/` in paths**, so they failed on Windows.
 - **The end-to-end data helper ran `npm` directly**, which Windows can't do, so `npm run seed` and `npm run empty` were never really tested there.
 - **The security test's other app was served through `page.route`.** That turns on Playwright's interception, which in some Chrome versions answers the browser's CORS checks itself, so the test failed for a reason outside the app. It now uses a real local server.

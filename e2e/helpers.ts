@@ -169,7 +169,8 @@ export function makeCopyFolder() {
   return {
     folder,
     database: path.join(folder, "copy.db"),
-    remove: () => rmSync(folder, { recursive: true, force: true }),
+    // On Windows a stopped server can hold its files for a moment after it exits, so the removal retries.
+    remove: () => rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }),
   };
 }
 

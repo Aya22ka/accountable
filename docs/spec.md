@@ -301,6 +301,7 @@ pyproject.toml, uv.lock           backend/accountable/ as an installable package
 playwright.config.ts
 eslint.config.js, .prettierrc.json, .prettierignore, .gitleaks.toml   settings for npm run check
 lefthook.yml                      the git pre-commit hook
+.github/workflows/ci.yml          CI: gitleaks, then npm run check, on every push
 .claude/settings.json             Claude Code's permissions and hooks
 shared/                           expected-revenue-cases.json and website-cases.json, read by both unit test suites
 scripts/
@@ -741,6 +742,12 @@ There's no sign-in, so the app relies on being reachable only from this computer
 The rules aren't weakened to make code pass: no rule is turned off and no line is excused. A rule that doesn't suit the project is raised with the project owner first.
 
 ESLint's TypeScript parser can't yet read TypeScript 7, so the root `package.json` keeps TypeScript 6 for ESLint, and the type check uses the frontend's own TypeScript 7.
+
+The end-to-end tests also write Playwright's HTML report, with a screenshot of each failure, to `playwright-report/main/` and `playwright-report/speed/`, which git ignores. `npx playwright show-report playwright-report/main` opens it.
+
+### CI
+
+`.github/workflows/ci.yml` runs one job, `check`, on every push to any branch, on GitHub's Ubuntu runner. It installs gitleaks 8.30.1, checked against its published checksum, and scans the whole git history and the files first, so a leaked secret fails the run before anything else is installed. Then it installs Node 26 and the latest uv, and runs `npm run check`. The end-to-end tests use the Google Chrome already on the runner. When the run fails, it uploads `playwright-report/` for 14 days. It uses no secrets, and only reads the repo.
 
 ### Hooks
 

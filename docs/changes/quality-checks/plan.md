@@ -19,6 +19,8 @@ The intent is in `intent.md`. `docs/spec.md` describes the checks under Testing,
 | `lefthook.yml`, `package.json` | New: the pre-commit hook, and `prepare` to install it |
 | `.claude/settings.json` | The Stop and PreToolUse hooks |
 | `scripts/check-on-stop.mjs`, `scripts/protect-env.mjs` | New: the two Claude Code hooks, with unit tests |
+| `.github/workflows/ci.yml` | New: the CI job |
+| `playwright.config.ts`, `scripts/test.mjs` | Playwright's HTML report, one folder for each Playwright run, for CI to upload |
 
 ## Order
 
@@ -40,3 +42,5 @@ The intent is in `intent.md`. `docs/spec.md` describes the checks under Testing,
 - **Pre-commit scope:** the linters read only the staged files, but `tsc` and ty read the whole frontend or backend, since a change in one file can break another. Each runs only when files of its kind are staged.
 - **Stop hook loop guard:** Claude Code marks a stop that follows a blocked one with `stop_hook_active`, and the hook lets those through. It also skips the run when the files, hashed the way git would commit them, match the last run that passed, so a turn that only answers a question doesn't wait a minute.
 - **`.env` guard:** the file tools are blocked on any file named `.env`. Shell commands are blocked when they name `.env` at all, reading included, because telling a harmless command from one that changes the file isn't reliable. The hook scripts live in `scripts/` so that Vitest runs their tests.
+- **CI versions:** `actions/checkout`, `actions/setup-node` and `actions/upload-artifact` use their `v7` major tags, and `astral-sh/setup-uv` is pinned to `v10.4.2`, its latest release. gitleaks is downloaded from its releases at 8.30.1, the version used locally, and checked against its SHA-256, since its own action needs a licence key for organisations. Node is 26, as on the development machine.
+- **Playwright's report:** `npm test` deletes its temporary folder, so the HTML report is written to `playwright-report/` in the repo instead. The end-to-end and speed tests are two Playwright runs, and each empties its report's folder first, so each has a folder of its own.
