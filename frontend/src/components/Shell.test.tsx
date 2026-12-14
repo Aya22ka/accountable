@@ -1,17 +1,11 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { mockApi, renderApp, user } from "../test-utils";
-import { Icon } from "./Icon";
 import { Shell } from "./Shell";
 
-function drawn(name: "sun" | "moon") {
-  const { container, unmount } = render(<Icon name={name} size={18} />);
-  const markup = container.innerHTML;
-  unmount();
-  return markup;
-}
+const iconOf = (button: HTMLElement) => button.querySelector("[data-icon]")?.getAttribute("data-icon");
 
 function showShell() {
   mockApi({});
@@ -38,14 +32,14 @@ describe("the mode toggle", () => {
   it("offers dark mode, with a moon, in light mode", () => {
     showShell();
     expectLabel("Switch to dark mode");
-    expect(toggle().innerHTML).toBe(drawn("moon"));
+    expect(iconOf(toggle())).toBe("moon");
   });
 
   it("offers light mode, with a sun, in dark mode", () => {
     localStorage.setItem("accountable-theme", "dark");
     showShell();
     expectLabel("Switch to light mode");
-    expect(toggle().innerHTML).toBe(drawn("sun"));
+    expect(iconOf(toggle())).toBe("sun");
   });
 
   it("switches the mode and the icon when pressed, and back again", async () => {
@@ -54,12 +48,12 @@ describe("the mode toggle", () => {
     await user().click(toggle());
     expect(pageMode()).toBe("dark");
     expectLabel("Switch to light mode");
-    expect(toggle().innerHTML).toBe(drawn("sun"));
+    expect(iconOf(toggle())).toBe("sun");
 
     await user().click(toggle());
     expect(pageMode()).toBeUndefined();
     expectLabel("Switch to dark mode");
-    expect(toggle().innerHTML).toBe(drawn("moon"));
+    expect(iconOf(toggle())).toBe("moon");
   });
 
   it("is reached with Tab and pressed with Enter or Space", async () => {

@@ -72,6 +72,7 @@ export function Icon({ name, size }: { name: IconName; size: number }) {
       strokeLinejoin="round"
       className="flex-none"
       aria-hidden="true"
+      data-icon={name}
     >
       {PATHS[name]}
     </svg>

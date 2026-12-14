@@ -2,7 +2,7 @@ The MVP is built and its automated tests pass. `docs/spec.md` describes the whol
 
 ## Dark mode (built, awaiting the project owner)
 
-On the `dark-mode` branch, built to `docs/changes/dark-mode/plan.md`. The intent is in `docs/changes/dark-mode/intent.md`, and `docs/spec.md` describes the product with dark mode (N7, N8, Q5, decision 8). Nothing is committed yet: the commits are the project owner's.
+On the `dark-mode` branch, built to `docs/changes/dark-mode/plan.md`. The intent is in `docs/changes/dark-mode/intent.md`, and `docs/spec.md` describes the product with dark mode (N7, N8, Q5, decision 8).
 
 ### What was built
 

@@ -13,7 +13,9 @@ function filesIn(folder: string): string[] {
   });
 }
 
-const COLOR_VALUES = [/#[0-9a-f]{3,8}\b/i, /\b(rgba?|hsla?)\(/i];
+// Hex values and every CSS color function. Named colors aren't listed: "white" and the
+// like are Tailwind's own tokens, used as classes such as text-white.
+const COLOR_VALUES = [/#[0-9a-f]{3,8}\b/i, /\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(/i];
 
 describe("colors", () => {
   it("are named only in styles.css, as tokens that hold both modes", () => {
