@@ -139,7 +139,9 @@ describe("the timeline", () => {
     expect(Math.max(...limits)).toBe(50);
   });
 
-  // Eleven pages of role queries over hundreds of entries take a few seconds, more under coverage.
+  // Finding a button by its role reads the name of every button, and each entry has two, so asking again
+  // after every page took over 20 seconds on CI. The same button stays until the last page.
+  // Drawing 525 entries still takes a few seconds on a slow machine, hence the longer limit.
   it("can be read to the end however long it is", async () => {
     const total = 525;
     const routes: Record<string, TimelineReply> = {};
@@ -151,12 +153,14 @@ describe("the timeline", () => {
     }
     show(routes);
     await entryNamed("Activity 50");
-    while (screen.queryByRole("button", { name: "Show more" })) {
+    const showMore = screen.getByRole("button", { name: "Show more" });
+    while (showMore.isConnected) {
       const before = screen.getAllByTestId("timeline-entry").length;
-      await user().click(screen.getByRole("button", { name: "Show more" }));
+      await user().click(showMore);
       await waitFor(() => expect(screen.getAllByTestId("timeline-entry").length).toBeGreaterThan(before));
     }
     expect(screen.getAllByTestId("timeline-entry")).toHaveLength(total);
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   }, 20_000);
 
   it("keeps what's showing if Show more fails, and can try again", async () => {
