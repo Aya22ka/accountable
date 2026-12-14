@@ -1,4 +1,12 @@
-The MVP is built and its automated tests pass. `docs/intent.md` says what it is, `docs/spec.md` has the requirements and design, `docs/TECH_STACK.md` has the stack, and `docs/plan.md` is the build plan that was followed. Stage 6 is complete.
+The MVP is built and its automated tests pass. `docs/spec.md` describes the whole product as it stands today, and `docs/TECH_STACK.md` has the stack. The MVP's intent and the build plan that was followed are in `docs/changes/mvp/`. Stage 6 is complete.
+
+## Docs reorganized for future changes
+
+Each change now has its own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. The MVP's are in `docs/changes/mvp/`. `docs/spec.md` describes the whole product and is the authority on it. It now carries the problem statement, who uses Accountable, what isn't in it yet, the stages' usual probabilities and the layout rules, which used to live only in the intent and the plan. `AGENTS.md` says to read the spec first and only the current change's folder, and `docs/REVIEW.md` flags code the spec doesn't describe. No code changed. Two test names still mention "the plan": the `describe` in `frontend/src/layout.test.ts` and a comment in `e2e/stress.spec.ts`.
+
+`npm test` was run on Windows 11 for this change. 9 of 1,363 tests failed: `scripts/test-plan.test.mjs`, one test in `frontend/src/layout.test.ts`, and end-to-end tests that start and stop the app, check the installed Chrome, or open a page from another local address. The same tests fail without the change, plus a tenth that fails only sometimes ("a taken port stops the start"). These are the first Windows results (see "Not yet proven" below). They're still open.
+
+`e2e/security.spec.ts` uses the spec's old title, "Spec: the Accountable MVP", to check that Vite never serves `docs/spec.md`. With the new title that check still passes, but it no longer tests anything. Its marker needs to become "Spec: Accountable", which is a code change, so it's still open.
 
 ## Build progress
 
@@ -93,7 +101,7 @@ A third review of the `mvp` branch against `main` using `docs/REVIEW.md` found t
 Both still open:
 
 1. **Clear search also clears the filter:** with a status or stage filter on, it drops the filter as well as the search, though T7 only mentions the search. A test asserts this for the won list, so it's deliberate, but the spec doesn't say so.
-2. **SQLite handling outside `db.py`:** `crm/timeline.py` works around SQLite returning union columns as text, and the plan keeps SQLite-specific code in `db.py`. It's harmless today.
+2. **SQLite handling outside `db.py`:** `crm/timeline.py` works around SQLite returning union columns as text, and the layout rules in `docs/spec.md` keep SQLite-specific code in `db.py`. It's harmless today.
 
 `npm test` now runs 1,368 tests.
 
