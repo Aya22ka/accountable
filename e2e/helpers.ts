@@ -207,11 +207,24 @@ export async function startCopy(database: string, extra: Record<string, string> 
   }
   return {
     output,
-    stop: (signal = "SIGINT") => {
+    stop: async (signal = "SIGINT") => {
       stopTree(child, signal);
-      return exited;
+      const code = await exited;
+      await untilCopyPortsClose();
+      return code;
     },
   };
+}
+
+// The servers can hold their ports for a moment after the script has exited,
+// and a copy started straight after would find them taken.
+async function untilCopyPortsClose() {
+  const deadline = Date.now() + 10_000;
+  while ((await portIsOpen(COPY_WEB_PORT)) || (await portIsOpen(COPY_API_PORT))) {
+    if (Date.now() > deadline)
+      throw new Error("The copy's servers still held their ports 10 seconds after it stopped.");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
 }
 
 export function portIsOpen(port: number) {
