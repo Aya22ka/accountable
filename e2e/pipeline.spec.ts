@@ -635,14 +635,18 @@ test("a deal dragged back from Won follows the rules, and its contact stays a cu
   await page.goto("/pipeline");
   await dropAtEnd(page, "Reopened", "won");
   await expect(column(page, "won").locator('[data-deal="Reopened"]')).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  // The message comes from the server's reply, so the win is saved before the card goes back.
+  await expect(
+    page.getByText("Marked as Won. Close date set to today. Reopened Contact is now a customer."),
+  ).toBeVisible();
 
   await dropAtEnd(page, "Reopened", "qualified");
   await expect(column(page, "qualified").locator('[data-deal="Reopened"]')).toContainText("20%");
 
-  await page.waitForLoadState("networkidle");
-  const saved = await (await request.get(`${API}/deals/${deal.id}`)).json();
-  expect(saved.stage).toBe("qualified");
+  // The board shows a move before the server has saved it, so this waits for the save.
+  const read = async () => (await request.get(`${API}/deals/${deal.id}`)).json();
+  await expect.poll(async () => (await read()).stage).toBe("qualified");
+  const saved = await read();
   expect(saved.close_date).toBe(isoDay(0));
   expect((await (await request.get(`${API}/contacts/${contact.id}`)).json()).status).toBe("customer");
 });

@@ -152,7 +152,10 @@ test("the toggle is reached with Tab, shows the focus ring, and works with Enter
     await page.keyboard.press("Tab");
   }
   await expect(toggle(page)).toBeFocused();
-  await expect(toggle(page)).toHaveCSS("outline", "rgb(17, 138, 178) solid 2px");
+  // Checked one part at a time, because browsers write the outline shorthand in different orders.
+  await expect(toggle(page)).toHaveCSS("outline-style", "solid");
+  await expect(toggle(page)).toHaveCSS("outline-width", "2px");
+  await expect(toggle(page)).toHaveCSS("outline-color", "rgb(17, 138, 178)");
 
   await page.keyboard.press("Enter");
   await expectDark(page);
