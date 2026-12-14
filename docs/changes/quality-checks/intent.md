@@ -14,3 +14,9 @@ One command, `npm run check`, that runs every quality check this project keeps a
 `npm run check:quick` runs the same checks without the end-to-end tests. `npm run format` fixes the formatting.
 
 Everything the checks find is fixed, without weakening any rule. If a rule doesn't suit this project, the project owner is asked first. `AGENTS.md` tells agents to run `npm run check`.
+
+Three hooks run the checks without anyone having to remember:
+
+- A lefthook pre-commit hook that formats the staged files, then runs lint, types and gitleaks. It skips the tests, so that it stays quick.
+- A Claude Code hook that runs `npm run check:quick` when the agent finishes a turn and sends any failure back to it to fix. It blocks once and then lets the agent stop, so it can't loop forever.
+- A Claude Code hook that blocks any edit to `.env`.

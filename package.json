@@ -16,7 +16,8 @@
     "check:quick": "node scripts/check.mjs --quick",
     "format": "prettier --write . && uv run ruff check --select I --fix backend && uv run ruff format backend",
     "seed": "node scripts/data.mjs seed",
-    "empty": "node scripts/data.mjs empty"
+    "empty": "node scripts/data.mjs empty",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -28,6 +29,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "lefthook": "^2.3.3",
     "prettier": "^3.10.3",
     "typescript": "~6.0",
     "typescript-eslint": "^8.75.0"

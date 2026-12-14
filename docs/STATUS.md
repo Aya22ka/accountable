@@ -2,6 +2,16 @@ The MVP is built and its automated tests pass. `docs/spec.md` describes the whol
 
 ## Quality checks
 
+### Hooks
+
+- **Git pre-commit**, with lefthook: formats the staged files and stages the result, then runs ESLint, ruff, `tsc`, ty and gitleaks side by side, in about two seconds. It skips the tests. `npm install` sets it up.
+- **Claude Code, at the end of each turn:** runs `npm run check:quick` and sends any failure back to the agent to fix. It blocks once, then lets the agent stop, and skips the run when nothing changed since the last pass.
+- **Claude Code, before each tool call:** blocks any change to `.env`.
+
+`docs/spec.md` describes them under Testing, in Hooks.
+
+### The checks
+
 `npm run check` runs Prettier, ESLint, ruff, ty and gitleaks side by side, then `npm test`, and fails if any of them fails. `npm run check:quick` skips the end-to-end and speed tests, and `npm run format` fixes the formatting. The unit tests now fail below 80% coverage. `docs/spec.md` describes the checks under Testing, and the change's intent and plan are in `docs/changes/quality-checks/`.
 
 What the checks found was fixed in the code, with no rule turned off and no line excused:

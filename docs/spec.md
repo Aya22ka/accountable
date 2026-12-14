@@ -300,17 +300,21 @@ package.json, package-lock.json   root scripts, npm workspace for frontend/
 pyproject.toml, uv.lock           backend/accountable/ as an installable package
 playwright.config.ts
 eslint.config.js, .prettierrc.json, .prettierignore, .gitleaks.toml   settings for npm run check
+lefthook.yml                      the git pre-commit hook
+.claude/settings.json             Claude Code's permissions and hooks
 shared/                           expected-revenue-cases.json and website-cases.json, read by both unit test suites
 scripts/
   setup.mjs                       shared setup, used by the scripts below that start things, Node built-ins only
   dev.mjs                         npm run dev
   test.mjs                        npm test, and the unit tests alone with --unit
   check.mjs                       npm run check and npm run check:quick
+  check-on-stop.mjs               Claude Code's Stop hook: npm run check:quick when the agent finishes a turn
+  protect-env.mjs                 Claude Code's PreToolUse hook: no changes to .env
   data.mjs                        npm run seed and npm run empty
   test-plan.mjs                   how npm test shares out the machine, and where each worker's servers are
   test-servers.mjs                starts one backend and one Vite server for each Playwright worker
   test-report.mjs                 turns what each test runner wrote into the summary that ends npm test
-  setup.test.mjs, test-plan.test.mjs, test-report.test.mjs
+  setup.test.mjs, test-plan.test.mjs, test-report.test.mjs, check-on-stop.test.mjs, protect-env.test.mjs
 backend/accountable/
   main.py                         app, trusted hosts, JSON-only check, startup, routers
   db.py                           engine, metadata, foreign keys, write lock, migrations on start
@@ -374,7 +378,7 @@ Versions were checked on 2026-10-31. All of them accept React 19.3, and Tailwind
 | Backend | FastAPI, Uvicorn, SQLAlchemy Core, Alembic, Pydantic |
 | Frontend tools | `typescript`, `@vitejs/plugin-react`, `@tailwindcss/vite` |
 | Test tools | Vitest, `@vitest/coverage-v8`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`, `jsdom`, `pytest`, `pytest-cov`, `httpx`, `@playwright/test` |
-| Checks | Prettier, ESLint 9 with `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y` and `eslint-config-prettier`, ruff, ty, gitleaks |
+| Checks | Prettier, ESLint 9 with `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y` and `eslint-config-prettier`, ruff, ty, gitleaks, lefthook for the git hook |
 
 Alembic is here because people will have real data in the database from day one, and later features will change the tables. Without migrations, the only way to pick up a new column would be a reset that wipes that data. Migrations run by themselves when the backend starts.
 
@@ -737,6 +741,12 @@ There's no sign-in, so the app relies on being reachable only from this computer
 The rules aren't weakened to make code pass: no rule is turned off and no line is excused. A rule that doesn't suit the project is raised with the project owner first.
 
 ESLint's TypeScript parser can't yet read TypeScript 7, so the root `package.json` keeps TypeScript 6 for ESLint, and the type check uses the frontend's own TypeScript 7.
+
+### Hooks
+
+- **Git pre-commit** (lefthook, set up by `npm install` through the `prepare` script): Prettier and ruff format the staged files and stage the result. Then these run side by side: ESLint and `ruff check` on the staged files, `tsc` and ty on the whole frontend or backend when any of its files is staged, and gitleaks on what's staged. Any failure stops the commit. It skips the tests to stay quick, and takes about two seconds. `LEFTHOOK=0 git commit` skips it.
+- **Claude Code, when the agent finishes a turn** (`Stop`): runs `npm run check:quick` and, if it fails, keeps the agent working and sends it the output, cut to the last 20,000 characters, with the whole of it in `.git/accountable-check-quick.log`. When the agent finishes again straight after, it's let go, so it can't loop. The run is skipped when the files are exactly as they were at the last run that passed, as after a turn that only answered a question.
+- **Claude Code, before each tool call** (`PreToolUse`): blocks the file tools on any file named `.env`, and any shell command that names one, since a shell command can change a file in too many ways to tell a harmless one apart. `.env.example` isn't affected.
 
 **Backend (pytest)**, on a fresh temporary database each test:
 

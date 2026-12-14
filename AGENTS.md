@@ -28,6 +28,8 @@ Run `npm run check` from the project root before calling any work finished, and 
 - `npm run check:quick` runs the same checks without the end-to-end tests, for quick feedback while working. It doesn't replace `npm run check`.
 - `npm run format` fixes the formatting.
 - gitleaks must be installed on the computer: `winget install Gitleaks.Gitleaks` on Windows, `brew install gitleaks` on a Mac.
+- A git pre-commit hook (lefthook) formats the staged files, then runs the linters, type checkers and gitleaks. If it stops a commit, fix what it found and commit again; don't skip it.
+- In Claude Code, a hook runs `npm run check:quick` when you finish a turn and sends you any failure to fix, and another blocks any change to `.env`, which holds this computer's secrets.
 
 `npm test` is part of `npm run check`. It runs the type check, the backend unit tests (pytest) and the frontend unit tests (Vitest), both of which fail below 80% coverage, then the end-to-end tests (Playwright), ends with a summary, and exits with an error if any of them failed. It takes about two minutes on 10 cores, and uses its own temporary databases. It picks the number of end-to-end workers from the machine's cores and memory. `ACCOUNTABLE_TEST_WORKERS=2 npm test` sets it by hand.
 

@@ -1,0 +1,40 @@
+# Git hooks, installed by npm install (the prepare script runs lefthook install).
+# The pre-commit hook formats the staged files and stages the result, then runs the linters,
+# the type checkers and the secret scan side by side. It leaves the tests to npm run check, to stay quick.
+# LEFTHOOK=0 git commit skips it, for a commit that must go through as it is.
+
+pre-commit:
+  piped: true
+  jobs:
+    - name: format
+      group:
+        parallel: true
+        jobs:
+          - name: prettier
+            glob: "*.{js,mjs,cjs,ts,tsx,json,css,html,yml,yaml}"
+            run: node node_modules/prettier/bin/prettier.cjs --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: ruff format
+            glob: "backend/**/*.py"
+            run: uv run --no-sync ruff check --select I --fix {staged_files} && uv run --no-sync ruff format {staged_files}
+            stage_fixed: true
+
+    - name: checks
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            glob: "*.{js,mjs,cjs,ts,tsx}"
+            run: node node_modules/eslint/bin/eslint.js --max-warnings=0 --no-warn-ignored {staged_files}
+          - name: ruff check
+            glob: "backend/**/*.py"
+            run: uv run --no-sync ruff check {staged_files}
+          # The type checkers read the whole project, since a change in one file can break another.
+          - name: tsc
+            glob: "frontend/**/*.{ts,tsx,json}"
+            run: node frontend/node_modules/typescript/bin/tsc --noEmit -p frontend
+          - name: ty
+            glob: "backend/**/*.py"
+            run: uv run --no-sync ty check backend
+          - name: gitleaks
+            run: gitleaks git --pre-commit --staged --verbose --redact --no-banner --config .gitleaks.toml
